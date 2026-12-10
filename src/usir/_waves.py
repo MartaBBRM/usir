@@ -44,6 +44,9 @@ is a fraction whose denominator is a power of two."""
 _FEWEST_WAVES = 2
 """One wave cannot tell how many whole cycles it made, so it takes at least two."""
 
+_FULL_TURN = 360
+"""Degrees in one full turn of phase."""
+
 _SAFE_SHARE = 4
 """Noise is safe below a quarter of the common unit. Two ends are compared through their
 difference, which without noise is a whole number of units. Rounding it lands on the right
@@ -130,6 +133,18 @@ def _refuse_shared_factors(lengths: tuple[int, ...], unit: int) -> None:
                 f"{printable(shared)}; pick wavelengths whose counts share no factor"
             )
             raise InvalidWavesError(msg)
+
+
+def _turn(position: int, phase: object) -> Fraction:
+    """Check one phase in degrees; return it as a part of a full turn."""
+    exact = _exact(phase, f"phase {position}")
+    if not 0 <= exact < _FULL_TURN:
+        msg = (
+            f"phase {position} is {printable(phase)}; it must be at least 0 and less "
+            f"than {_FULL_TURN} degrees"
+        )
+        raise InvalidMeasurementError(msg)
+    return exact / _FULL_TURN
 
 
 def _reading(position: int, end: object, length: int) -> tuple[int, Fraction]:
@@ -227,6 +242,43 @@ class Waves:
             >>> Waves(3, 5, 7).ends(23.5)
             (Fraction(5, 2), Fraction(7, 2), Fraction(5, 2))
         """
+        exact = self._within_reach(distance)
+        return tuple(exact % length for length in self.lengths)
+
+    def phases(self, distance: Number) -> tuple[Fraction, ...]:
+        """Show the phase, in degrees, each wave would show at *distance*, without noise.
+
+        A phase is how far into its cycle the distance ends, as a part of a full turn of
+        360 degrees: from 0 up to, but not including, 360.
+
+        Example:
+            >>> Waves(3, 5, 7).phases(23.5)
+            (Fraction(300, 1), Fraction(252, 1), Fraction(900, 7))
+        """
+        exact = self._within_reach(distance)
+        return tuple(exact % length / length * _FULL_TURN for length in self.lengths)
+
+    def locate_phases(self, phases: Iterable[Number], *, noise: Number) -> Fraction:
+        """Find the distance from noisy *phases* in degrees, one per wave.
+
+        Each phase stands for the same part of its wavelength, so this is :meth:`locate`
+        with phases instead of ends. The *noise* stays in the unit of the wavelengths: it
+        is how far an end may be off, not how many degrees.
+
+        Example:
+            >>> distance = Waves(3, 5, 7).locate_phases((300, 252, 128.6), noise=0.2)
+            >>> round(float(distance), 2)
+            23.5
+        """
+        given = self._one_per_wave(phases, "phases")
+        ends = [
+            _turn(position, given[position]) * length
+            for position, length in enumerate(self.lengths)
+        ]
+        return self.locate(ends, noise=noise)
+
+    def _within_reach(self, distance: Number) -> Fraction:
+        """Take *distance* exactly, refusing one the waves cannot tell apart."""
         exact = _exact(distance, "distance")
         if not 0 <= exact < self.reach:
             msg = (
@@ -234,15 +286,7 @@ class Waves:
                 f"distances from 0 up to, but not including, {printable(self.reach)}"
             )
             raise OutOfReachError(msg)
-        return tuple(exact % length for length in self.lengths)
-
-    def phases(self, distance: Number) -> tuple[Fraction, ...]:
-        """Show the phase, in degrees, each wave would show at *distance*, without noise."""
-        raise NotImplementedError
-
-    def locate_phases(self, phases: Iterable[Number], *, noise: Number) -> Fraction:
-        """Find the distance from noisy *phases* in degrees, one per wave."""
-        raise NotImplementedError
+        return exact
 
     def locate(self, ends: Iterable[Number], *, noise: Number) -> Fraction:
         """Find the distance from noisy *ends*, one per wave, each off by at most *noise*.
@@ -294,21 +338,26 @@ class Waves:
             raise NoGuaranteeError(msg)
         return mean(distances) % self.reach
 
-    def _readings(self, ends: Iterable[Number]) -> tuple[tuple[int, Fraction], ...]:
-        """Check that there is one end per wave; pair each end with its wavelength."""
+    def _one_per_wave(self, values: Iterable[Number], name: str) -> tuple[Number, ...]:
+        """Check that *values* hold one number per wave, in wave order."""
         # Text and bytes iterate as characters and small ints, and sets and dicts lose the
-        # order of the waves: none of them can carry one end per wave.
+        # order of the waves: none of them can carry one value per wave.
         unordered = (str, bytes, bytearray, AbstractSet, Mapping)
-        if isinstance(ends, unordered) or not isinstance(ends, Iterable):
+        if isinstance(values, unordered) or not isinstance(values, Iterable):
             msg = (
-                "ends must be numbers in wave order, such as a list or a tuple, "
-                f"got {type(ends).__name__}"
+                f"{name} must be numbers in wave order, such as a list or a tuple, "
+                f"got {type(values).__name__}"
             )
             raise TypeError(msg)
-        given = tuple(ends)
+        given = tuple(values)
         if len(given) != len(self.lengths):
-            msg = f"expected {len(self.lengths)} ends, one per wave, got {len(given)}"
+            msg = f"expected {len(self.lengths)} {name}, one per wave, got {len(given)}"
             raise InvalidMeasurementError(msg)
+        return given
+
+    def _readings(self, ends: Iterable[Number]) -> tuple[tuple[int, Fraction], ...]:
+        """Check that there is one end per wave; pair each end with its wavelength."""
+        given = self._one_per_wave(ends, "ends")
         return tuple(
             _reading(position, given[position], length)
             for position, length in enumerate(self.lengths)
