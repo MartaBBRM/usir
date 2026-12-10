@@ -243,7 +243,9 @@ class Waves:
         :attr:`noise_limit`, the answer is within *noise* of the true distance. Distances
         wrap around at the :attr:`reach` like a clock face, so just above 0 the answer may
         come out just below the reach. At or above the limit nothing can be promised, and
-        the distance is refused rather than guessed.
+        the distance is refused rather than guessed. If *noise* is understated but every
+        end is still off by less than the limit, an answer may miss the stated promise,
+        yet it stays within the real noise and never jumps to another distance.
 
         The stated *noise* is also checked against the ends themselves: if each end were
         off by at most *noise*, no two waves could disagree about the distance by more

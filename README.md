@@ -73,6 +73,9 @@ not exactly 2.6, so ends that are off by exactly the stated noise can be refused
 - If every end really is off by at most the stated noise, and that noise is below the
   noise limit, the distance it returns is within the stated noise of the true one. At or
   above the limit, Usir refuses with `NoGuaranteeError` instead of guessing.
+- If the stated noise is too small but every end is still off by less than the noise
+  limit, the answer may break the stated promise, yet it stays within the real noise: it
+  never jumps to another distance.
 - The ends are checked against the stated noise: waves that disagree about the distance
   by more than twice the noise are refused, since the readings are worse than stated.
   This catches many such readings, not all: very large errors can line up to look exactly
