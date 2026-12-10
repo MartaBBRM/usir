@@ -37,7 +37,8 @@ they shape, so they cannot drift away from it.
 4. **Fail loudly.** Invalid input raises the package's own exception (subclassing the
    matching built-in, e.g. `ValueError`). Never truncate or guess silently.
 5. **Small, symmetric public API.** Everything public is listed in `__all__`. Every way
-   in has a way out: `ends` shows what a distance looks like, `locate` finds it back.
+   in has a way out: `ends` and `phases` show what a distance looks like, `locate` and
+   `locate_phases` find it back.
 6. **Immutable values.** `@dataclass(frozen=True, slots=True)`; optional arguments are
    keyword-only; no boolean flag parameters.
 7. **Tests prove behaviour.** Test first (`test:` commit red, `feat:` commit green). Use

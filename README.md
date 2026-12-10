@@ -45,15 +45,17 @@ that comes back are all in that same unit.
 at least 0 and less than the wavelength. Lists, tuples and NumPy arrays all work, and
 every number is taken at its exact value.
 
-**From phase to end.** Devices usually report a phase: an angle from 0° to 360°, or a
-part of a full cycle. The end is that part of the wavelength. Here a wall 23.5 metres away
-shows phases of 300°, 252° and 128.6° (rounded to a tenth of a degree):
+**Phases in degrees.** Devices usually report a phase: an angle from 0° up to 360°. Each
+phase stands for that part of its wavelength (90° on a 4 metre wave is an end of 1 metre),
+so `locate_phases` takes them as they come, while the noise stays in the unit of the
+wavelengths. Here a wall 23.5 metres away shows phases of 300°, 252° and 128.6° (rounded
+to a tenth of a degree), and `phases` shows what a distance looks like without noise:
 
 ```python
->>> phases = (300.0, 252.0, 128.6)
->>> ends = [phase / 360 * length for phase, length in zip(phases, waves.lengths)]
->>> round(float(waves.locate(ends, noise=0.2)), 2)
+>>> round(float(waves.locate_phases((300, 252, 128.6), noise=0.2)), 2)
 23.5
+>>> waves.phases(23.5)
+(Fraction(300, 1), Fraction(252, 1), Fraction(900, 7))
 
 ```
 
