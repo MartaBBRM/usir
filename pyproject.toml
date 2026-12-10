@@ -129,3 +129,5 @@ skip_covered = true
 
 [tool.mutmut]
 source_paths = ["src/usir/"]
+# The examples run from the tests, so mutation runs need a copy of them too.
+also_copy = ["examples/"]
