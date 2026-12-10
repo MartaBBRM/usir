@@ -1,0 +1,127 @@
+[project]
+name = "usir"
+dynamic = ["version"]
+description = "Turn several noisy wave readings into one distance, with an honest limit on the noise it can survive."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Marta Błahuta" }]
+requires-python = ">=3.11"
+dependencies = ["aset"]
+keywords = [
+    "chinese remainder theorem",
+    "crt",
+    "distance measurement",
+    "phase unwrapping",
+    "range ambiguity",
+    "robust crt",
+    "time of flight",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/MartaBBRM/usir"
+Issues = "https://github.com/MartaBBRM/usir/issues"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.170",
+    "mutmut>=3.10",
+    "mypy>=2.4",
+    "pre-commit>=4.7",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "pytest-xdist>=3.8",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+# Developed side by side with aset; aset must be on PyPI before usir is released.
+sources = { aset = { path = "../aset", editable = true } }
+# The version is read from __init__.py, so a version bump must reinstall the package.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/usir/__init__.py" }]
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/usir/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/usir"]
+
+# --- Ruff -------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # conflicts with the formatter
+    "CPY001", # the LICENSE file covers copyright; no per-file headers
+    "D203",   # one-blank-line-before-class (we use D211)
+    "D213",   # multi-line-summary-second-line (we use D212)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "D",       # tests document themselves through their names
+    "INP001",  # tests are collected with --import-mode=importlib
+    "PLR2004", # literal values are the point of a test
+    "S101",    # pytest uses assert
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["usir"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+# --- mypy -------------------------------------------------------------------
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"
+explicit_package_bases = true
+
+# --- pytest -----------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["src", "tests", "README.md"]
+addopts = ["--doctest-modules", "--doctest-glob=README.md", "--import-mode=importlib", "--strict-markers"]
+xfail_strict = true
+
+# --- coverage ---------------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+exclude_also = ["raise NotImplementedError", "@overload", "if TYPE_CHECKING:"]
+fail_under = 100
+show_missing = true
+skip_covered = true
+
+# --- mutmut -----------------------------------------------------------------
+
+[tool.mutmut]
+source_paths = ["src/usir/"]

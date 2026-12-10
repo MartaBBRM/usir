@@ -1,0 +1,332 @@
+"""The wavelengths a distance is measured with, and how a distance is found from them."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
+from fractions import Fraction
+from itertools import combinations
+from math import gcd, lcm
+from operator import index
+from statistics import mean
+from typing import TYPE_CHECKING, Protocol, SupportsIndex, runtime_checkable
+
+from aset import Basis
+
+from usir._errors import (
+    InvalidMeasurementError,
+    InvalidWavesError,
+    NoGuaranteeError,
+    OutOfReachError,
+    printable,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+
+@runtime_checkable
+class _Exact(Protocol):
+    """A number that can say exactly which fraction it is."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        """Return the numerator and the denominator."""
+        ...
+
+
+Number = SupportsIndex | _Exact
+"""A length, an end or a noise level: an int (or a NumPy integer), or any number that can
+say exactly which fraction it is, such as a float, a Fraction, a Decimal or a NumPy float.
+Each is taken at its exact value, so nothing is rounded on the way in: every finite float
+is a fraction whose denominator is a power of two."""
+
+_FEWEST_WAVES = 2
+"""One wave cannot tell how many whole cycles it made, so it takes at least two."""
+
+_SAFE_SHARE = 4
+"""Noise is safe below a quarter of the common unit. Two ends are compared through their
+difference, which without noise is a whole number of units. Rounding it lands on the right
+number while it is off by less than half a unit, and the two ends may err in opposite
+directions, so each of them gets half of that half."""
+
+
+def _whole(value: object) -> int | None:
+    """Return a whole-number type (an int, a NumPy integer) as a plain int, else None.
+
+    Bools are not numbers here: True is neither a wavelength nor a distance.
+    """
+    if isinstance(value, bool) or not isinstance(value, SupportsIndex):
+        return None
+    if isinstance(value, int):
+        # int.__index__ unwraps subclasses without calling methods they may override.
+        return int.__index__(value)
+    try:
+        return index(value)
+    except TypeError:
+        # Some objects offer __index__ only for some values, such as a NumPy array
+        # holding one float: those are not whole numbers.
+        return None
+
+
+def _exact(value: object, name: str) -> Fraction:
+    """Take a number at its exact value; refuse anything else."""
+    whole = _whole(value)
+    if whole is not None:
+        return Fraction(whole)
+    if isinstance(value, bool) or not isinstance(value, _Exact):
+        msg = (
+            f"{name} must be a number such as an int, float or Fraction, got {type(value).__name__}"
+        )
+        raise TypeError(msg)
+    try:
+        numerator, denominator = value.as_integer_ratio()
+    except (ValueError, OverflowError):
+        msg = f"{name} is {printable(value)}; it must be a finite number"
+        raise InvalidMeasurementError(msg) from None
+    return Fraction(numerator, denominator)
+
+
+def _wavelengths(lengths: Sequence[SupportsIndex]) -> tuple[int, ...]:
+    """Check that every wavelength is a positive whole number; return them as plain ints."""
+    plain = []
+    for length in lengths:
+        whole = _whole(length)
+        if whole is None:
+            msg = (
+                f"a wavelength must be an int, got {type(length).__name__}; "
+                "measure in a unit fine enough to make it whole, such as millimetres"
+            )
+            raise TypeError(msg)
+        plain.append(whole)
+    for length in plain:
+        if length < 1:
+            msg = f"a wavelength must be positive, got {printable(length)}"
+            raise InvalidWavesError(msg)
+    return tuple(plain)
+
+
+def _refuse_repeats(lengths: tuple[int, ...]) -> None:
+    """Refuse a wave given twice: it measures nothing the first one did not."""
+    for first, second in combinations(lengths, 2):
+        if first == second:
+            msg = f"wavelength {printable(first)} is given twice; a repeated wave adds no reach"
+            raise InvalidWavesError(msg)
+
+
+def _refuse_shared_factors(lengths: tuple[int, ...], unit: int) -> None:
+    """Refuse wavelengths whose counts of the common unit share a factor.
+
+    If they did, those two waves would line up again before every wave does, and
+    distances that far apart would look the same to them.
+    """
+    for first, second in combinations(lengths, 2):
+        shared = gcd(first // unit, second // unit)
+        if shared != 1:
+            msg = (
+                f"wavelengths {printable(first)} and {printable(second)} are "
+                f"{printable(first // unit)} and {printable(second // unit)} times the "
+                f"common unit {printable(unit)}, and those counts share the factor "
+                f"{printable(shared)}; pick wavelengths whose counts share no factor"
+            )
+            raise InvalidWavesError(msg)
+
+
+def _reading(position: int, end: object, length: int) -> tuple[int, Fraction]:
+    """Check one end against its wavelength; pair them up."""
+    exact = _exact(end, f"end {position}")
+    if not 0 <= exact < length:
+        msg = (
+            f"end {position} is {printable(end)}; it must be at least 0 and less "
+            f"than its wavelength {printable(length)}"
+        )
+        raise InvalidMeasurementError(msg)
+    return length, exact
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class Waves:
+    """Wavelengths that measure a distance together, all whole multiples of a common unit.
+
+    A wave read by its phase shows how far into its cycle the distance ends, like the
+    minute hand of a clock without an hour hand: its *end*, from 0 up to its wavelength.
+    Several wavelengths tell distances apart up to their :attr:`reach`. Because every
+    wavelength is a whole number of the same :attr:`unit`, ends that are each off by less
+    than :attr:`noise_limit` still point to the right distance.
+
+    Wavelengths are ints: measure them in a unit fine enough to make them whole. Ends,
+    noise and distances are given and returned in that same unit.
+
+    Example:
+        >>> waves = Waves(3, 5, 7)
+        >>> waves.unit
+        1
+        >>> waves.reach
+        105
+        >>> waves.noise_limit
+        Fraction(1, 4)
+        >>> Waves(6, 10, 14).noise_limit
+        Fraction(1, 2)
+    """
+
+    lengths: tuple[int, ...]
+    """The wavelengths, in the order given."""
+
+    def __init__(self, *lengths: SupportsIndex) -> None:
+        """Check the wavelengths and keep them in the order given."""
+        plain = _wavelengths(lengths)
+        if len(plain) < _FEWEST_WAVES:
+            msg = f"it takes at least {_FEWEST_WAVES} waves to measure, got {len(plain)}"
+            raise InvalidWavesError(msg)
+        _refuse_repeats(plain)
+        _refuse_shared_factors(plain, gcd(*plain))
+        object.__setattr__(self, "lengths", plain)
+
+    @property
+    def unit(self) -> int:
+        """The largest length every wavelength is a whole number of.
+
+        Example:
+            >>> Waves(6, 10, 14).unit
+            2
+        """
+        return gcd(*self.lengths)
+
+    @property
+    def reach(self) -> int:
+        """How far the waves tell distances apart: from 0 up to, but not including, this.
+
+        All the waves start a new cycle together only here, so a distance and the same
+        distance plus the reach give the same ends.
+
+        Example:
+            >>> Waves(6, 10, 14).reach
+            210
+        """
+        return lcm(*self.lengths)
+
+    @property
+    def noise_limit(self) -> Fraction:
+        """Ends each off by strictly less than this still give the right distance.
+
+        A quarter of the :attr:`unit`. Noise at or above it carries no guarantee.
+
+        Example:
+            >>> Waves(300, 500, 700).noise_limit
+            Fraction(25, 1)
+        """
+        return Fraction(self.unit, _SAFE_SHARE)
+
+    def ends(self, distance: Number) -> tuple[Fraction, ...]:
+        """Show where *distance* ends on each wave: what noiseless readings would be.
+
+        Only distances from 0 up to the :attr:`reach` can be shown: a longer one would end
+        exactly where a shorter one does, so it is refused rather than silently confused.
+
+        Example:
+            >>> Waves(3, 5, 7).ends(23.5)
+            (Fraction(5, 2), Fraction(7, 2), Fraction(5, 2))
+        """
+        exact = _exact(distance, "distance")
+        if not 0 <= exact < self.reach:
+            msg = (
+                f"distance {printable(distance)} is out of reach: these waves tell apart "
+                f"distances from 0 up to, but not including, {printable(self.reach)}"
+            )
+            raise OutOfReachError(msg)
+        return tuple(exact % length for length in self.lengths)
+
+    def locate(self, ends: Iterable[Number], *, noise: Number) -> Fraction:
+        """Find the distance from noisy *ends*, one per wave, each off by at most *noise*.
+
+        If every end really is off by at most *noise*, and *noise* is below the
+        :attr:`noise_limit`, the answer is within *noise* of the true distance. Distances
+        wrap around at the :attr:`reach` like a clock face, so just above 0 the answer may
+        come out just below the reach. At or above the limit nothing can be promised, and
+        the distance is refused rather than guessed.
+
+        The stated *noise* is also checked against the ends themselves: if each end were
+        off by at most *noise*, no two waves could disagree about the distance by more
+        than twice that. Ends that do are refused, since they are noisier than stated.
+        This catches many readings that are worse than stated, not all of them: very
+        large errors can line up to look exactly like another distance, and an error that
+        every wave shares, such as a fixed delay, looks like another distance however small
+        it is, so calibrate it out first. State the noise
+        as a bound with room to spare: a float such as 2.6 is not exactly 2.6, so ends
+        that are off by exactly the stated noise can be refused.
+
+        Example:
+            >>> waves = Waves(3, 5, 7)
+            >>> waves.locate((2.5, 3.5, 2.5), noise=0)
+            Fraction(47, 2)
+            >>> distance = waves.locate((2.6, 3.4, 2.4), noise=0.2)
+            >>> round(float(distance), 2)
+            23.47
+        """
+        readings = self._readings(ends)
+        error = _exact(noise, "noise")
+        if error < 0:
+            msg = f"noise is {printable(noise)}; it cannot be negative"
+            raise InvalidMeasurementError(msg)
+        if error >= self.noise_limit:
+            msg = (
+                f"noise {printable(noise)} is not below the noise limit "
+                f"{printable(self.noise_limit)} of these waves, so the distance cannot be "
+                "guaranteed; use waves with a larger common unit or less noisy readings"
+            )
+            raise NoGuaranteeError(msg)
+        distances = self._distances(readings)
+        if max(distances) - min(distances) > 2 * error:
+            msg = (
+                f"the ends disagree by more than the stated noise {printable(noise)} allows, "
+                "so they are noisier than stated and the distance cannot be guaranteed"
+            )
+            raise NoGuaranteeError(msg)
+        return mean(distances) % self.reach
+
+    def _readings(self, ends: Iterable[Number]) -> tuple[tuple[int, Fraction], ...]:
+        """Check that there is one end per wave; pair each end with its wavelength."""
+        # Text and bytes iterate as characters and small ints, and sets and dicts lose the
+        # order of the waves: none of them can carry one end per wave.
+        unordered = (str, bytes, bytearray, AbstractSet, Mapping)
+        if isinstance(ends, unordered) or not isinstance(ends, Iterable):
+            msg = (
+                "ends must be numbers in wave order, such as a list or a tuple, "
+                f"got {type(ends).__name__}"
+            )
+            raise TypeError(msg)
+        given = tuple(ends)
+        if len(given) != len(self.lengths):
+            msg = f"expected {len(self.lengths)} ends, one per wave, got {len(given)}"
+            raise InvalidMeasurementError(msg)
+        return tuple(
+            _reading(position, given[position], length)
+            for position, length in enumerate(self.lengths)
+        )
+
+    def _distances(self, readings: tuple[tuple[int, Fraction], ...]) -> list[Fraction]:
+        """Count the whole wavelengths before each end; return the distance each wave gives.
+
+        All counts are in common units. One wave is the reference: the one with the fewest
+        units, so that a wave of a single unit (which cannot be a clock) is never asked.
+        Every other end, minus the reference's, rounds to how many whole units shorter
+        that wave's whole cycles are; below the noise limit it is never off by half a unit,
+        so it rounds to the right number (exact halves would go to the even neighbour,
+        where nothing is promised anyway). That makes a remainder puzzle for the units
+        laid out by the reference: none left over on its own count, and that many on
+        every other count. Solving it gives every wave's whole cycles; adding each end
+        gives a distance per wave.
+        """
+        unit = self.unit
+        waves = [(length // unit, end) for length, end in readings]
+        _, reference = min(waves)
+        shortfalls = [(count, round((end - reference) / unit), end) for count, end in waves]
+        clocks = [(count, shortfall % count) for count, shortfall, _ in shortfalls if count > 1]
+        laid_out = Basis(*(count for count, _ in clocks)).join(
+            tuple(reading for _, reading in clocks)
+        )
+        return [(laid_out - shortfall) * unit + end for _, shortfall, end in shortfalls]
+
+    def __repr__(self) -> str:
+        """Return code that rebuilds these waves."""
+        return f"Waves({', '.join(printable(length) for length in self.lengths)})"

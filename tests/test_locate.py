@@ -1,0 +1,351 @@
+from decimal import Decimal
+from fractions import Fraction
+from math import gcd
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from usir import (
+    InvalidMeasurementError,
+    NoGuaranteeError,
+    OutOfReachError,
+    Waves,
+)
+
+
+def _share_no_factor(counts: list[int]) -> bool:
+    return all(gcd(a, b) == 1 for i, a in enumerate(counts) for b in counts[i + 1 :])
+
+
+def _around_the_circle(first: Fraction, second: Fraction, reach: int) -> Fraction:
+    """How far apart two distances are when the reach wraps around to 0."""
+    apart = abs(first - second) % reach
+    return min(apart, reach - apart)
+
+
+@st.composite
+def _measurements(draw: st.DrawFn) -> tuple[Waves, Fraction, list[Fraction]]:
+    """Waves, a true distance in their reach, and an error below the limit for each end."""
+    unit = draw(st.integers(min_value=1, max_value=1000))
+    counts = draw(
+        st.lists(
+            st.integers(min_value=1, max_value=40), min_size=2, max_size=4, unique=True
+        ).filter(_share_no_factor)
+    )
+    waves = Waves(*(unit * count for count in counts))
+    distance = draw(
+        st.fractions(min_value=0, max_value=waves.reach, max_denominator=1000).filter(
+            lambda value: value < waves.reach
+        )
+    )
+    limit = waves.noise_limit
+    errors = draw(
+        st.lists(
+            st.fractions(min_value=-limit, max_value=limit, max_denominator=1000).filter(
+                lambda value: abs(value) < limit
+            ),
+            min_size=len(counts),
+            max_size=len(counts),
+        )
+    )
+    return waves, distance, errors
+
+
+class TestTheStoryWithTapeMeasures:
+    """Tapes of 3, 5 and 7 metres laid from the door to a wall 23.5 metres away."""
+
+    def test_noiseless_ends(self) -> None:
+        assert Waves(3, 5, 7).ends(Fraction(47, 2)) == (
+            Fraction(5, 2),
+            Fraction(7, 2),
+            Fraction(5, 2),
+        )
+
+    def test_noiseless_ends_give_the_wall_back_exactly(self) -> None:
+        ends = (Fraction(5, 2), Fraction(7, 2), Fraction(5, 2))
+        assert Waves(3, 5, 7).locate(ends, noise=0) == Fraction(47, 2)
+
+    def test_ends_each_off_by_a_tenth_average_out_to_23_47(self) -> None:
+        ends = (Fraction("2.6"), Fraction("3.4"), Fraction("2.4"))
+        # (21 + 2.6 + 20 + 3.4 + 21 + 2.4) / 3 = 70.4 / 3
+        assert Waves(3, 5, 7).locate(ends, noise=Fraction("0.1")) == Fraction(352, 15)
+
+    def test_floats_are_taken_at_their_exact_value(self) -> None:
+        assert Waves(3, 5, 7).locate((2.5, 3.5, 2.5), noise=0.0) == Fraction(47, 2)
+
+    def test_the_unlucky_ends_are_refused_rather_than_read_as_two_metres(self) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((2, 2.4, 2), noise=0.6)
+        assert str(error.value) == (
+            "noise 0.6 is not below the noise limit 1/4 of these waves, so the distance "
+            "cannot be guaranteed; use waves with a larger common unit or less noisy readings"
+        )
+
+
+class _Whole:
+    """A whole number that is not an int, as NumPy integers are."""
+
+    def __init__(self, value: int) -> None:
+        self.value = value
+
+    def __index__(self) -> int:
+        return self.value
+
+
+class _NotWhole:
+    """Offers __index__ but refuses it, as a NumPy array holding one float does."""
+
+    def __index__(self) -> int:
+        raise TypeError
+
+
+class TestOtherNumbers:
+    def test_a_number_that_refuses_to_be_whole_is_not_an_end(self) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(3, 5, 7).locate((1, _NotWhole(), 2), noise=0)
+        assert str(error.value) == (
+            "end 1 must be a number such as an int, float or Fraction, got _NotWhole"
+        )
+
+    def test_decimals_are_taken_at_their_exact_value(self) -> None:
+        ends = (Decimal("2.6"), Decimal("3.4"), Decimal("2.4"))
+        assert Waves(3, 5, 7).locate(ends, noise=Decimal("0.2")) == Fraction(352, 15)
+
+    def test_whole_numbers_that_are_not_ints(self) -> None:
+        waves = Waves(_Whole(3), _Whole(5), _Whole(7))
+        assert waves.lengths == (3, 5, 7)
+        assert waves.locate((_Whole(2), _Whole(3), _Whole(2)), noise=0) == 23
+        assert waves.ends(_Whole(23)) == (Fraction(2), Fraction(3), Fraction(2))
+
+    @pytest.mark.parametrize("end", [Decimal("NaN"), Decimal("sNaN"), Decimal("-Infinity")])
+    def test_a_decimal_end_that_is_not_a_finite_number(self, end: Decimal) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, end, 2), noise=0)
+        assert str(error.value) == f"end 1 is {end}; it must be a finite number"
+
+
+class TestOtherWaves:
+    def test_the_order_of_the_waves_does_not_matter(self) -> None:
+        ends = (Fraction(5, 2), Fraction(5, 2), Fraction(7, 2))
+        assert Waves(7, 3, 5).locate(ends, noise=0) == Fraction(47, 2)
+
+    def test_a_wave_of_a_single_unit(self) -> None:
+        assert Waves(2, 6).locate((1, 5), noise=0) == 5
+
+    def test_a_larger_common_unit_survives_more_noise(self) -> None:
+        # 23.5 m ends at 5.5 on 6 m and 3.5 on 10 m; both are read 0.4 m off.
+        ends = (Fraction("5.9"), Fraction("3.1"))
+        assert Waves(6, 10).locate(ends, noise=Fraction("0.4")) == Fraction(47, 2)
+
+    def test_just_above_zero_the_answer_wraps_to_just_below_the_reach(self) -> None:
+        # True distance 0.02 m, every end read 0.05 m short, which wraps each one.
+        ends = (Fraction("2.97"), Fraction("4.97"), Fraction("6.97"))
+        assert Waves(3, 5, 7).locate(ends, noise=Fraction("0.05")) == Fraction("104.97")
+
+    def test_noise_just_below_the_limit_is_accepted(self) -> None:
+        assert Waves(3, 5, 7).locate((0, 0, 0), noise=Fraction(1, 4) - Fraction(1, 10**9)) == 0
+
+
+# The guarantee, checked on random waves, distances and errors.
+
+
+@given(_measurements())
+def test_below_the_noise_limit_the_answer_is_within_the_noise(
+    measurement: tuple[Waves, Fraction, list[Fraction]],
+) -> None:
+    waves, distance, errors = measurement
+    ends = [
+        (distance + error) % length for error, length in zip(errors, waves.lengths, strict=True)
+    ]
+    noise = max(abs(error) for error in errors)
+    found = waves.locate(ends, noise=noise)
+    assert 0 <= found < waves.reach
+    assert _around_the_circle(found, distance, waves.reach) <= noise
+
+
+@given(_measurements())
+def test_noiseless_ends_round_trip_exactly(
+    measurement: tuple[Waves, Fraction, list[Fraction]],
+) -> None:
+    waves, distance, _ = measurement
+    assert waves.locate(waves.ends(distance), noise=0) == distance
+
+
+@given(_measurements())
+def test_noiseless_ends_fit_their_waves(
+    measurement: tuple[Waves, Fraction, list[Fraction]],
+) -> None:
+    waves, distance, _ = measurement
+    assert all(
+        0 <= end < length for end, length in zip(waves.ends(distance), waves.lengths, strict=True)
+    )
+
+
+class TestNoiseCheckedAgainstTheEnds:
+    def test_an_error_every_wave_shares_looks_like_another_distance(self) -> None:
+        # 23.5 m with every end read 0.2 m long, as a fixed delay would: 2.7, 3.7 and 2.7
+        # are exactly the ends of 23.7 m, so no check can tell them apart.
+        ends = (Fraction("2.7"), Fraction("3.7"), Fraction("2.7"))
+        assert Waves(3, 5, 7).locate(ends, noise=Fraction("0.1")) == Fraction("23.7")
+
+    def test_ends_that_disagree_more_than_the_noise_allows_are_refused(self) -> None:
+        # The unlucky ends again, now claimed to be off by at most 0.1 m: the waves then
+        # give 2, 2.4 and 2 m, which cannot all be within 0.1 m of one distance.
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((2, 2.4, 2), noise=0.1)
+        assert str(error.value) == (
+            "the ends disagree by more than the stated noise 0.1 allows, "
+            "so they are noisier than stated and the distance cannot be guaranteed"
+        )
+
+    def test_ends_that_fit_no_distance_cannot_be_called_exact(self) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((0, Fraction(1, 2), 0), noise=0)
+        assert str(error.value) == (
+            "the ends disagree by more than the stated noise 0 allows, "
+            "so they are noisier than stated and the distance cannot be guaranteed"
+        )
+
+    def test_waves_may_not_disagree_by_more_than_twice_the_noise(self) -> None:
+        # The 5 m wave says 23.75 m, the others 23.5 m: 0.25 m apart, over twice 0.1 m.
+        ends = (Fraction(5, 2), Fraction(15, 4), Fraction(5, 2))
+        with pytest.raises(NoGuaranteeError):
+            Waves(3, 5, 7).locate(ends, noise=Fraction("0.1"))
+
+    def test_waves_may_disagree_by_exactly_twice_the_noise(self) -> None:
+        # 23.5 m read 0.1 m long on 3 m and 0.1 m short on 5 m: 23.6 and 23.4 m.
+        ends = (Fraction("2.6"), Fraction("3.4"), Fraction("2.5"))
+        assert Waves(3, 5, 7).locate(ends, noise=Fraction("0.1")) == Fraction(47, 2)
+
+
+class TestRefusedMeasurements:
+    def test_ends_may_come_from_any_iterable(self) -> None:
+        ends = (end for end in (Fraction(5, 2), Fraction(7, 2), Fraction(5, 2)))
+        assert Waves(3, 5, 7).locate(ends, noise=0) == Fraction(47, 2)
+
+    @pytest.mark.parametrize(
+        ("ends", "type_name"),
+        [
+            (23, "int"),
+            ("232", "str"),
+            (b"\x02\x03\x02", "bytes"),
+            (bytearray(b"\x02\x03\x02"), "bytearray"),
+            ({2, 3, 4}, "set"),
+            (frozenset({2, 3, 4}), "frozenset"),
+            ({2: "a", 3: "b", 4: "c"}, "dict"),
+        ],
+    )
+    def test_ends_that_cannot_carry_one_end_per_wave_in_order(
+        self, ends: object, type_name: str
+    ) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(3, 5, 7).locate(ends, noise=0)  # type: ignore[arg-type]
+        assert str(error.value) == (
+            f"ends must be numbers in wave order, such as a list or a tuple, got {type_name}"
+        )
+
+    def test_too_few_ends(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2), noise=0)
+        assert str(error.value) == "expected 3 ends, one per wave, got 2"
+
+    def test_too_many_ends(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5).locate((1, 2, 3), noise=0)
+        assert str(error.value) == "expected 2 ends, one per wave, got 3"
+
+    def test_an_end_as_long_as_its_wavelength(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 5, 2), noise=0)
+        assert str(error.value) == (
+            "end 1 is 5; it must be at least 0 and less than its wavelength 5"
+        )
+
+    def test_a_negative_end(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2, -0.5), noise=0)
+        assert str(error.value) == (
+            "end 2 is -0.5; it must be at least 0 and less than its wavelength 7"
+        )
+
+    @pytest.mark.parametrize("end", [float("nan"), float("inf"), float("-inf")])
+    def test_an_end_that_is_not_a_finite_number(self, end: float) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, end, 2), noise=0)
+        assert str(error.value) == f"end 1 is {end}; it must be a finite number"
+
+    @pytest.mark.parametrize(
+        ("end", "type_name"), [(True, "bool"), ("1", "str"), (None, "NoneType")]
+    )
+    def test_an_end_that_is_not_a_number(self, end: object, type_name: str) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(3, 5, 7).locate((1, end, 2), noise=0)  # type: ignore[arg-type]
+        assert (
+            str(error.value)
+            == f"end 1 must be a number such as an int, float or Fraction, got {type_name}"
+        )
+
+    def test_negative_noise(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=-0.1)
+        assert str(error.value) == "noise is -0.1; it cannot be negative"
+
+    def test_noise_that_is_not_a_finite_number(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=float("nan"))
+        assert str(error.value) == "noise is nan; it must be a finite number"
+
+    def test_noise_that_is_not_a_number(self) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise="0.1")  # type: ignore[arg-type]
+        assert (
+            str(error.value) == "noise must be a number such as an int, float or Fraction, got str"
+        )
+
+    def test_noise_exactly_at_the_limit(self) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=Fraction(1, 4))
+        assert str(error.value) == (
+            "noise 1/4 is not below the noise limit 1/4 of these waves, so the distance "
+            "cannot be guaranteed; use waves with a larger common unit or less noisy readings"
+        )
+
+    def test_the_ends_are_checked_before_the_noise(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2), noise=1)
+        assert str(error.value) == "expected 3 ends, one per wave, got 2"
+
+
+class TestNoiselessEnds:
+    def test_a_distance_of_zero(self) -> None:
+        assert Waves(3, 5, 7).ends(0) == (Fraction(0), Fraction(0), Fraction(0))
+
+    def test_a_distance_at_the_reach_is_out_of_reach(self) -> None:
+        with pytest.raises(OutOfReachError) as error:
+            Waves(3, 5, 7).ends(105)
+        assert str(error.value) == (
+            "distance 105 is out of reach: these waves tell apart distances from 0 up to, "
+            "but not including, 105"
+        )
+
+    def test_a_negative_distance_is_out_of_reach(self) -> None:
+        with pytest.raises(OutOfReachError) as error:
+            Waves(3, 5, 7).ends(-0.5)
+        assert str(error.value) == (
+            "distance -0.5 is out of reach: these waves tell apart distances from 0 up to, "
+            "but not including, 105"
+        )
+
+    def test_a_distance_that_is_not_a_finite_number(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).ends(float("inf"))
+        assert str(error.value) == "distance is inf; it must be a finite number"
+
+    def test_a_distance_that_is_not_a_number(self) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(3, 5, 7).ends("23")  # type: ignore[arg-type]
+        assert (
+            str(error.value)
+            == "distance must be a number such as an int, float or Fraction, got str"
+        )
