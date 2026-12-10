@@ -81,6 +81,10 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"examples/**" = [
+    "INP001", # examples are scripts, run on their own, not a package
+    "T201",   # printing is how an example shows its result
+]
 "tests/**" = [
     "D",       # tests document themselves through their names
     "INP001",  # tests are collected with --import-mode=importlib
@@ -98,7 +102,7 @@ convention = "pep257"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "examples"]
 mypy_path = "src"
 explicit_package_bases = true
 
