@@ -45,10 +45,12 @@ that comes back are all in that same unit.
 at least 0 and less than the wavelength. Lists, tuples and NumPy arrays all work, and
 every number is taken at its exact value.
 
-**Phases in degrees.** Devices usually report a phase: an angle from 0° up to 360°. Each
-phase stands for that part of its wavelength (90° on a 4 metre wave is an end of 1 metre),
-so `locate_phases` takes them as they come, while the noise stays in the unit of the
-wavelengths. Here a wall 23.5 metres away shows phases of 300°, 252° and 128.6° (rounded
+**Phases in degrees.** Devices usually report a phase: an angle from 0° up to 360°, or
+from −180° up to 180° as `atan2` gives it (−90° is the same direction as 270°). Each phase
+stands for that part of its wavelength (90° on a 4 metre wave is an end of 1 metre), so
+`locate_phases` takes them as they come, in either way of writing them, while the noise
+stays in the unit of the wavelengths. Degrees, not radians: an angle in radians would be
+read as a few degrees. Here a wall 23.5 metres away shows phases of 300°, 252° and 128.6° (rounded
 to a tenth of a degree), and `phases` shows what a distance looks like without noise:
 
 ```python
