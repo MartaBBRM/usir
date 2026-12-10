@@ -108,5 +108,9 @@ class TestRefusedPhases:
         )
 
     def test_a_distance_out_of_reach_has_no_phases(self) -> None:
-        with pytest.raises(OutOfReachError):
+        with pytest.raises(OutOfReachError) as error:
             Waves(3, 5, 7).phases(105)
+        assert str(error.value) == (
+            "distance 105 is out of reach: these waves tell apart distances from 0 up to, "
+            "but not including, 105"
+        )
