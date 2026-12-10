@@ -3,7 +3,8 @@
 It picks a true distance, works out the phase each wave would show, spoils those phases
 the way a real device does, and hands them to usir as a real program would. After many
 tries it reports how often usir found the distance, how often it refused, and how often it
-was wrong without a warning: a little over its promise, or on another distance entirely.
+was wrong without a warning: a little over its promise but no further off than the worst
+real error of an end, or beyond that, on another distance entirely.
 
 Run it, then change the settings below and run it again:
 
@@ -30,9 +31,6 @@ OFFSET = 0.0
 PHASE_STEP = 0.1
 """The device reports phases rounded to this many degrees."""
 
-JUMP = 0.5
-"""An answer further off than this, in metres, has landed on another distance."""
-
 TRIES = 1000
 SEED = 2026
 SHOWN = 5
@@ -57,10 +55,10 @@ def ends_from_phases(waves: Waves, phases: list[float]) -> list[float]:
     return [phase / 360 * length for phase, length in zip(phases, waves.lengths, strict=True)]
 
 
-def apart(found: Fraction, distance: float, reach: int) -> float:
-    """Return how far apart two distances are when the reach wraps around to 0."""
-    gap = abs(float(found) - distance) % reach
-    return min(gap, reach - gap)
+def apart(first: Fraction, second: Fraction, cycle: int) -> Fraction:
+    """Return how far apart two points are on a circle of the given length."""
+    gap = abs(first - second) % cycle
+    return min(gap, cycle - gap)
 
 
 def drive(  # noqa: PLR0913 (every setting is a knob to turn)
@@ -80,21 +78,27 @@ def drive(  # noqa: PLR0913 (every setting is a knob to turn)
     for attempt in range(tries):
         distance = rng.uniform(0, waves.reach)
         phases = device_phases(waves, distance, rng, true_noise, offset)
+        ends = ends_from_phases(waves, phases)
+        # How far the worst end really is from the truth, noise, offset and rounding all in.
+        real_error = max(
+            apart(Fraction(end), Fraction(distance), length)
+            for end, length in zip(ends, waves.lengths, strict=True)
+        )
         try:
-            found = waves.locate(ends_from_phases(waves, phases), noise=stated_noise)
+            found = waves.locate(ends, noise=stated_noise)
         except NoGuaranteeError:
             counts["refused"] += 1
             verdict = "refused"
         else:
-            error = apart(found, distance, waves.reach)
-            if error <= stated_noise:
+            error = apart(found, Fraction(distance), waves.reach)
+            if error <= Fraction(stated_noise):
                 verdict = "found"
-            elif error <= JUMP:
+            elif error <= real_error:
                 verdict = "a bit over"
             else:
                 verdict = "jumped"
             counts[verdict] += 1
-            verdict = f"{verdict}: {float(found):.3f} m, off by {error:.3f} m"
+            verdict = f"{verdict}: {float(found):.3f} m, off by {float(error):.3f} m"
         if attempt < shown:
             readings = ", ".join(f"{phase:.1f}°" for phase in phases)
             print(f"true {distance:7.3f} m | phases {readings} | {verdict}")
