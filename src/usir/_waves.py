@@ -47,6 +47,11 @@ _FEWEST_WAVES = 2
 _FULL_TURN = 360
 """Degrees in one full turn of phase."""
 
+_LOWEST_PHASE = -180
+"""Phases are taken from here up to a full turn, so both common ways of writing an angle
+work: 0 up to 360 degrees, and -180 up to 180 as atan2 gives it. -90 is the same direction
+as 270, not another value; anything outside both is refused as a likely mistake."""
+
 _SAFE_SHARE = 4
 """Noise is safe below a quarter of the common unit. Two ends are compared through their
 difference, which without noise is a whole number of units. Rounding it lands on the right
@@ -136,15 +141,15 @@ def _refuse_shared_factors(lengths: tuple[int, ...], unit: int) -> None:
 
 
 def _turn(position: int, phase: object) -> Fraction:
-    """Check one phase in degrees; return it as a part of a full turn."""
+    """Check one phase in degrees; return it as a part of a full turn, from 0 up to 1."""
     exact = _exact(phase, f"phase {position}")
-    if not 0 <= exact < _FULL_TURN:
+    if not _LOWEST_PHASE <= exact < _FULL_TURN:
         msg = (
-            f"phase {position} is {printable(phase)}; it must be at least 0 and less "
-            f"than {_FULL_TURN} degrees"
+            f"phase {position} is {printable(phase)}; it must be at least {_LOWEST_PHASE} "
+            f"and less than {_FULL_TURN} degrees"
         )
         raise InvalidMeasurementError(msg)
-    return exact / _FULL_TURN
+    return exact % _FULL_TURN / _FULL_TURN
 
 
 def _reading(position: int, end: object, length: int) -> tuple[int, Fraction]:
@@ -262,7 +267,9 @@ class Waves:
         """Find the distance from noisy *phases* in degrees, one per wave.
 
         Each phase stands for the same part of its wavelength, so this is :meth:`locate`
-        with phases instead of ends. The *noise* stays in the unit of the wavelengths: it
+        with phases instead of ends. Phases may be written from 0 up to 360 degrees or from
+        -180 up to 180, as atan2 gives them: -90 is the same as 270. They must be degrees,
+        not radians. The *noise* stays in the unit of the wavelengths: it
         is how far an end may be off, not how many degrees.
 
         Example:

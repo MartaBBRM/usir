@@ -77,20 +77,17 @@ def test_every_phase_is_at_least_0_and_less_than_a_full_turn(
 class TestPhasesFromMinus180To180:
     """Angles such as atan2 gives: from -180 to 180 degrees instead of 0 to 360."""
 
-    @pytest.mark.xfail(strict=True, raises=InvalidMeasurementError)
     def test_a_negative_phase_is_the_same_direction_a_full_turn_later(self) -> None:
         # The wall 23.5 m away, with its 300 degrees on the 3 m wave written as -60.
         waves = Waves(3, 5, 7)
         phases = (Fraction(-60), Fraction(252), Fraction(900, 7))
         assert waves.locate_phases(phases, noise=0) == Fraction(47, 2)
 
-    @pytest.mark.xfail(strict=True, raises=InvalidMeasurementError)
     def test_minus_180_degrees_is_half_a_turn(self) -> None:
         # Half a turn on every wave: 1.5 of 3 m, 2.5 of 5 m and 3.5 of 7 m, which is 52.5 m.
         assert Waves(3, 5, 7).locate_phases((-180, -180, -180), noise=0) == Fraction(105, 2)
 
 
-@pytest.mark.xfail(strict=True, raises=InvalidMeasurementError)
 @given(_waves_and_distance())
 def test_phases_written_from_minus_180_find_the_same_distance(
     measurement: tuple[Waves, Fraction],
@@ -102,7 +99,6 @@ def test_phases_written_from_minus_180_find_the_same_distance(
 
 
 class TestRefusedPhases:
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     @pytest.mark.parametrize("phase", [360, 400.5, -180.5, -400])
     def test_a_phase_outside_both_ways_of_writing_a_turn(self, phase: float) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
