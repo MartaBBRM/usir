@@ -50,11 +50,6 @@ def device_phases(
     return phases
 
 
-def ends_from_phases(waves: Waves, phases: list[float]) -> list[float]:
-    """Turn degrees into ends in metres: the part of a full turn times the wavelength."""
-    return [phase / 360 * length for phase, length in zip(phases, waves.lengths, strict=True)]
-
-
 def apart(first: Fraction, second: Fraction, cycle: int) -> Fraction:
     """Return how far apart two points are on a circle of the given length."""
     gap = abs(first - second) % cycle
@@ -78,14 +73,16 @@ def drive(  # noqa: PLR0913 (every setting is a knob to turn)
     for attempt in range(tries):
         distance = rng.uniform(0, waves.reach)
         phases = device_phases(waves, distance, rng, true_noise, offset)
-        ends = ends_from_phases(waves, phases)
-        # How far the worst end really is from the truth, noise, offset and rounding all in.
+        # How far the worst end really is from the truth, noise, offset and rounding all in:
+        # the gap between the phase reported and the true one, as a part of its wavelength.
         real_error = max(
-            apart(Fraction(end), Fraction(distance), length)
-            for end, length in zip(ends, waves.lengths, strict=True)
+            apart(Fraction(phase), true_phase, 360) / 360 * length
+            for phase, true_phase, length in zip(
+                phases, waves.phases(distance), waves.lengths, strict=True
+            )
         )
         try:
-            found = waves.locate(ends, noise=stated_noise)
+            found = waves.locate_phases(phases, noise=stated_noise)
         except NoGuaranteeError:
             counts["refused"] += 1
             verdict = "refused"
