@@ -236,6 +236,14 @@ class Waves:
             raise OutOfReachError(msg)
         return tuple(exact % length for length in self.lengths)
 
+    def phases(self, distance: Number) -> tuple[Fraction, ...]:
+        """Show the phase, in degrees, each wave would show at *distance*, without noise."""
+        raise NotImplementedError
+
+    def locate_phases(self, phases: Iterable[Number], *, noise: Number) -> Fraction:
+        """Find the distance from noisy *phases* in degrees, one per wave."""
+        raise NotImplementedError
+
     def locate(self, ends: Iterable[Number], *, noise: Number) -> Fraction:
         """Find the distance from noisy *ends*, one per wave, each off by at most *noise*.
 
