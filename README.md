@@ -87,6 +87,20 @@ not exactly 2.6, so ends that are off by exactly the stated noise can be refused
   out just below the reach.
 - Usir measures nothing itself and cannot be more precise than the readings it is given.
 
+## Try it without any hardware
+
+`examples/simulated_rangefinder.py` pretends to be a device: it picks distances, turns them
+into noisy phases in degrees and asks Usir, then counts what came back. Run it from a clone
+of this repository:
+
+```sh
+uv run python examples/simulated_rangefinder.py
+```
+
+Then change the settings at the top and run it again: state less noise than the device
+really has, add a delay that every wave shares, or pick other wavelengths, and watch the
+promises above hold or break.
+
 ## Why the name Usir?
 
 Usir is the Egyptian name of the god the Greeks called Osiris: written *Wsjr* in
