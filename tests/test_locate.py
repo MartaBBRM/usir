@@ -1,3 +1,4 @@
+from contextlib import suppress
 from decimal import Decimal
 from fractions import Fraction
 from math import gcd
@@ -162,6 +163,22 @@ def test_below_the_noise_limit_the_answer_is_within_the_noise(
     found = waves.locate(ends, noise=noise)
     assert 0 <= found < waves.reach
     assert _around_the_circle(found, distance, waves.reach) <= noise
+
+
+@given(_measurements(), st.fractions(min_value=0, max_value=1))
+def test_understated_noise_below_the_limit_never_jumps(
+    measurement: tuple[Waves, Fraction, list[Fraction]], share: Fraction
+) -> None:
+    # The noise is stated as only a share of the real errors, which stay below the limit:
+    # the answer may break the stated promise, but it is refused or within the real noise.
+    waves, distance, errors = measurement
+    ends = [
+        (distance + error) % length for error, length in zip(errors, waves.lengths, strict=True)
+    ]
+    real_noise = max(abs(error) for error in errors)
+    with suppress(NoGuaranteeError):
+        found = waves.locate(ends, noise=real_noise * share)
+        assert _around_the_circle(found, distance, waves.reach) <= real_noise
 
 
 @given(_measurements())
