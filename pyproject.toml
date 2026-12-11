@@ -6,7 +6,7 @@ readme = "README.md"
 license = "MIT"
 authors = [{ name = "Marta Błahuta" }]
 requires-python = ">=3.11"
-dependencies = ["aset"]
+dependencies = ["aset-rns>=0.1,<0.2"]
 keywords = [
     "chinese remainder theorem",
     "crt",
@@ -50,8 +50,6 @@ dev = [
 ]
 
 [tool.uv]
-# Developed side by side with aset; aset must be on PyPI before usir is released.
-sources = { aset = { path = "../aset", editable = true } }
 # The version is read from __init__.py, so a version bump must reinstall the package.
 cache-keys = [{ file = "pyproject.toml" }, { file = "src/usir/__init__.py" }]
 

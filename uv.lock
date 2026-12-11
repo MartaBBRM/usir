@@ -9,21 +9,12 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "aset"
-source = { editable = "../aset" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "hypothesis", specifier = ">=6.170" },
-    { name = "mutmut", specifier = ">=3.10" },
-    { name = "mypy", specifier = ">=2.4" },
-    { name = "pre-commit", specifier = ">=4.7" },
-    { name = "pytest", specifier = ">=9.2" },
-    { name = "pytest-cov", specifier = ">=7.1" },
-    { name = "pytest-xdist", specifier = ">=3.8" },
-    { name = "ruff", specifier = ">=0.17" },
+name = "aset-rns"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/95/23/8acaf0f5a6591edb220b5c995cbb9a9784c91a8daf9ca206d7cacd2fe3f6/aset_rns-0.1.0.tar.gz", hash = "sha256:064beb96dd9b1b06e66f14e2a852d7e4568720119654da78edb44c6c99d7c60d", size = 100396, upload-time = "2026-12-11T11:40:26.157Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/08/b6/23641b6e0fc058b57afdb72a29ad8803ad1674bec9482bbd5f75a7391071/aset_rns-0.1.0-py3-none-any.whl", hash = "sha256:615d50a16c152bd620cf25cb784ec210f710e9e558e973b715bbd10f1d51b024", size = 10967, upload-time = "2026-12-11T11:40:25.25Z" },
 ]
 
 [[package]]
@@ -1088,7 +1079,7 @@ wheels = [
 name = "usir"
 source = { editable = "." }
 dependencies = [
-    { name = "aset" },
+    { name = "aset-rns" },
 ]
 
 [package.dev-dependencies]
@@ -1104,7 +1095,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "aset", editable = "../aset" }]
+requires-dist = [{ name = "aset-rns", specifier = ">=0.1,<0.2" }]
 
 [package.metadata.requires-dev]
 dev = [

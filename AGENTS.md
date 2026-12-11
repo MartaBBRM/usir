@@ -10,8 +10,9 @@ make install-hooks # pre-commit checks + `make gate` on pre-push
 make gate          # lint + types + tests: must pass before every push
 ```
 
-Until aset is published, it is installed from the sibling folder `../aset` (see
-`[tool.uv] sources` in `pyproject.toml`), so both repositories are checked out side by side.
+aset is installed from PyPI, where it is published as `aset-rns` (and imported as
+`aset`). To try a change to aset in usir, point `[tool.uv] sources` in `pyproject.toml`
+at a local checkout for a while, and do not commit that.
 
 ## Layout
 
