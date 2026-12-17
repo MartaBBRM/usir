@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
+from decimal import Decimal
 from fractions import Fraction
 from itertools import combinations
 from math import gcd, lcm
@@ -99,8 +100,19 @@ def _times(value: object, factor: int, exact: Fraction) -> str:
     """Show *value* times *factor* in the value's own kind of number, for a message.
 
     0.6 times 4 reads 2.4 and Decimal 0.3 reads 1.2, as the person who wrote the value
-    would expect. A value that cannot multiply is shown through its *exact* fraction.
+    would expect. Whole numbers and the standard number types multiply with the base
+    type's own method, so a subclass cannot change the advice; other numbers (NumPy
+    floats) multiply themselves, and one that cannot is shown through its *exact* fraction.
     """
+    whole = _whole(value)
+    if whole is not None:
+        return printable(whole * factor)
+    if isinstance(value, float):
+        return printable(float.__mul__(value, factor))
+    if isinstance(value, Fraction):
+        return printable(Fraction.__mul__(value, factor))
+    if isinstance(value, Decimal):
+        return printable(Decimal.__mul__(value, factor))
     try:
         return printable(mul(value, factor))
     except TypeError:

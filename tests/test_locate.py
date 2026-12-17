@@ -160,9 +160,6 @@ class _Ratio:
         return f"{self.ratio[0]}/{self.ratio[1]}"
 
 
-_LIES = pytest.mark.xfail(strict=True, raises=AssertionError)
-
-
 class TestTheAdviceWhenRefusing:
     """The margin is a quarter of the common unit, so noise n needs a unit above 4 x n."""
 
@@ -175,9 +172,9 @@ class TestTheAdviceWhenRefusing:
             (_Whole(1), "1", "4"),
             (_Scalar(0.3), "0.3", "1.2"),
             (_Ratio(3, 10), "3/10", "6/5"),
-            pytest.param(_LyingInt(1), "1", "4", marks=_LIES),
-            pytest.param(_LyingFloat(0.3), "0.3", "1.2", marks=_LIES),
-            pytest.param(_LyingFraction(3, 10), "3/10", "6/5", marks=_LIES),
+            (_LyingInt(1), "1", "4"),
+            (_LyingFloat(0.3), "0.3", "1.2"),
+            (_LyingFraction(3, 10), "3/10", "6/5"),
         ],
     )
     def test_the_refusal_names_the_common_unit_the_noise_needs(
