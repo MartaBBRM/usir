@@ -127,3 +127,23 @@ found and he is made whole again. He became the god of the afterlife and of rebi
 A distance measured with waves is torn apart in a similar way. Each wave keeps only one
 piece of it, where in its cycle the distance ends, and no piece alone tells how far away
 anything is. Usir gathers the pieces and makes the distance whole again.
+
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+make install-hooks  # checks on commit, the full gate on push
+make gate           # lint, strict type checks, tests with coverage and doctests
+```
+
+`make mutate` runs mutation testing and `make gate-matrix` runs the tests on every
+supported Python. To propose a change, see
+[`CONTRIBUTING.md`](https://github.com/MartaBBRM/usir/blob/main/CONTRIBUTING.md).
+For what changed in each release, see
+[`CHANGELOG.md`](https://github.com/MartaBBRM/usir/blob/main/CHANGELOG.md).
+
+## License
+
+[MIT](https://github.com/MartaBBRM/usir/blob/main/LICENSE) © 2026 Marta Błahuta
