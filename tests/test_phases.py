@@ -51,7 +51,6 @@ class TestTheWallInDegrees:
         found = Waves(3, 5, 7).locate_phases(phases, noise=Fraction("0.2"))
         assert found == Fraction(126901, 5400)
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_the_noise_stays_in_the_unit_of_the_wavelengths(self) -> None:
         with pytest.raises(NoGuaranteeError) as error:
             Waves(3, 5, 7).locate_phases((300, 252, 128.6), noise=1)

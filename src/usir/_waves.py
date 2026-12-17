@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import combinations
 from math import gcd, lcm
-from operator import index
+from operator import index, mul
 from statistics import mean
 from typing import TYPE_CHECKING, Protocol, SupportsIndex, runtime_checkable
 
@@ -93,6 +93,18 @@ def _exact(value: object, name: str) -> Fraction:
         msg = f"{name} is {printable(value)}; it must be a finite number"
         raise InvalidMeasurementError(msg) from None
     return Fraction(numerator, denominator)
+
+
+def _times(value: object, factor: int, exact: Fraction) -> str:
+    """Show *value* times *factor* in the value's own kind of number, for a message.
+
+    0.6 times 4 reads 2.4 and Decimal 0.3 reads 1.2, as the person who wrote the value
+    would expect. A value that cannot multiply is shown through its *exact* fraction.
+    """
+    try:
+        return printable(mul(value, factor))
+    except TypeError:
+        return printable(exact * factor)
 
 
 def _wavelengths(lengths: Sequence[SupportsIndex]) -> tuple[int, ...]:
@@ -333,7 +345,8 @@ class Waves:
             msg = (
                 f"noise {printable(noise)} is not below the noise limit "
                 f"{printable(self.noise_limit)} of these waves, so the distance cannot be "
-                "guaranteed; use waves with a larger common unit or less noisy readings"
+                "guaranteed; use waves whose common unit is more than "
+                f"{_times(noise, _SAFE_SHARE, error)}, or less noisy readings"
             )
             raise NoGuaranteeError(msg)
         distances = self._distances(readings)

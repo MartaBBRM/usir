@@ -74,7 +74,6 @@ class TestTheStoryWithTapeMeasures:
     def test_floats_are_taken_at_their_exact_value(self) -> None:
         assert Waves(3, 5, 7).locate((2.5, 3.5, 2.5), noise=0.0) == Fraction(47, 2)
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_the_unlucky_ends_are_refused_rather_than_read_as_two_metres(self) -> None:
         with pytest.raises(NoGuaranteeError) as error:
             Waves(3, 5, 7).locate((2, 2.4, 2), noise=0.6)
@@ -84,7 +83,6 @@ class TestTheStoryWithTapeMeasures:
             "noisy readings"
         )
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_the_refusal_names_the_common_unit_the_noise_needs(self) -> None:
         # The margin is a quarter of the common unit, so 0.3 needs a unit above 4 x 0.3.
         with pytest.raises(NoGuaranteeError) as error:
@@ -336,7 +334,6 @@ class TestRefusedMeasurements:
             str(error.value) == "noise must be a number such as an int, float or Fraction, got str"
         )
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_noise_exactly_at_the_limit(self) -> None:
         with pytest.raises(NoGuaranteeError) as error:
             Waves(3, 5, 7).locate((1, 2, 3), noise=Fraction(1, 4))
@@ -346,7 +343,6 @@ class TestRefusedMeasurements:
             "readings"
         )
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_the_suggested_unit_is_worked_out_exactly_when_the_noise_cannot_multiply(
         self,
     ) -> None:

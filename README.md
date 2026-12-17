@@ -31,7 +31,7 @@ Fraction(1, 4)
 >>> waves.locate((2, 2.4, 2), noise=0.6)
 Traceback (most recent call last):
     ...
-usir.NoGuaranteeError: noise 0.6 is not below the noise limit 1/4 of these waves, so the distance cannot be guaranteed; use waves with a larger common unit or less noisy readings
+usir.NoGuaranteeError: noise 0.6 is not below the noise limit 1/4 of these waves, so the distance cannot be guaranteed; use waves whose common unit is more than 2.4, or less noisy readings
 
 ```
 
