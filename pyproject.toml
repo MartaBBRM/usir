@@ -37,6 +37,7 @@ classifiers = [
 [project.urls]
 Source = "https://github.com/MartaBBRM/usir"
 Issues = "https://github.com/MartaBBRM/usir/issues"
+Changelog = "https://github.com/MartaBBRM/usir/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
