@@ -74,13 +74,30 @@ class TestTheStoryWithTapeMeasures:
     def test_floats_are_taken_at_their_exact_value(self) -> None:
         assert Waves(3, 5, 7).locate((2.5, 3.5, 2.5), noise=0.0) == Fraction(47, 2)
 
+    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_the_unlucky_ends_are_refused_rather_than_read_as_two_metres(self) -> None:
         with pytest.raises(NoGuaranteeError) as error:
             Waves(3, 5, 7).locate((2, 2.4, 2), noise=0.6)
         assert str(error.value) == (
             "noise 0.6 is not below the noise limit 1/4 of these waves, so the distance "
-            "cannot be guaranteed; use waves with a larger common unit or less noisy readings"
+            "cannot be guaranteed; use waves whose common unit is more than 2.4, or less "
+            "noisy readings"
         )
+
+    @pytest.mark.xfail(strict=True, raises=AssertionError)
+    def test_the_refusal_names_the_common_unit_the_noise_needs(self) -> None:
+        # The margin is a quarter of the common unit, so 0.3 needs a unit above 4 x 0.3.
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((2, 2.4, 2), noise=Decimal("0.3"))
+        assert str(error.value).endswith(
+            "use waves whose common unit is more than 1.2, or less noisy readings"
+        )
+
+    def test_waves_with_the_suggested_common_unit_survive_that_noise(self) -> None:
+        # 4, 6 and 10 metres share a unit of 2, more than 1.2. The wall 23.5 m away ends at
+        # 3.5, 5.5 and 3.5; read 0.3 m long, 0.3 m short and right, it is still found.
+        ends = (Fraction("3.8"), Fraction("5.2"), Fraction("3.5"))
+        assert Waves(4, 6, 10).locate(ends, noise=Fraction("0.3")) == Fraction(47, 2)
 
 
 class _Whole:
@@ -319,12 +336,24 @@ class TestRefusedMeasurements:
             str(error.value) == "noise must be a number such as an int, float or Fraction, got str"
         )
 
+    @pytest.mark.xfail(strict=True, raises=AssertionError)
     def test_noise_exactly_at_the_limit(self) -> None:
         with pytest.raises(NoGuaranteeError) as error:
             Waves(3, 5, 7).locate((1, 2, 3), noise=Fraction(1, 4))
         assert str(error.value) == (
             "noise 1/4 is not below the noise limit 1/4 of these waves, so the distance "
-            "cannot be guaranteed; use waves with a larger common unit or less noisy readings"
+            "cannot be guaranteed; use waves whose common unit is more than 1, or less noisy "
+            "readings"
+        )
+
+    @pytest.mark.xfail(strict=True, raises=AssertionError)
+    def test_the_suggested_unit_is_worked_out_exactly_when_the_noise_cannot_multiply(
+        self,
+    ) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=_Whole(1))
+        assert str(error.value).endswith(
+            "use waves whose common unit is more than 4, or less noisy readings"
         )
 
     def test_the_ends_are_checked_before_the_noise(self) -> None:
