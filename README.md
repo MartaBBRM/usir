@@ -5,6 +5,18 @@ can survive.
 
 > Status: alpha. The API may still change before 1.0.
 
+## Install
+
+```sh
+pip install usir
+```
+
+or `uv add usir`. Requires Python 3.11 or newer. It brings in one dependency,
+[aset](https://pypi.org/project/aset-rns/) (published as `aset-rns`), which solves the
+remainder puzzle at the heart of usir.
+
+## A wall 23.5 metres away
+
 A wave measured by its phase shows only where in its cycle a distance ends, not how many
 whole cycles came before. With waves of 3, 5 and 7 metres, a wall 23.5 metres away ends
 2.5, 3.5 and 2.5 metres into them. Readings are never perfect: here each is a tenth of a
