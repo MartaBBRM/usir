@@ -83,14 +83,6 @@ class TestTheStoryWithTapeMeasures:
             "noisy readings"
         )
 
-    def test_the_refusal_names_the_common_unit_the_noise_needs(self) -> None:
-        # The margin is a quarter of the common unit, so 0.3 needs a unit above 4 x 0.3.
-        with pytest.raises(NoGuaranteeError) as error:
-            Waves(3, 5, 7).locate((2, 2.4, 2), noise=Decimal("0.3"))
-        assert str(error.value).endswith(
-            "use waves whose common unit is more than 1.2, or less noisy readings"
-        )
-
     def test_waves_with_the_suggested_common_unit_survive_that_noise(self) -> None:
         # 4, 6 and 10 metres share a unit of 2, more than 1.2. The wall 23.5 m away ends at
         # 3.5, 5.5 and 3.5; read 0.3 m long, 0.3 m short and right, it is still found.
@@ -107,12 +99,97 @@ class _Whole:
     def __index__(self) -> int:
         return self.value
 
+    def __str__(self) -> str:
+        return str(self.value)
+
 
 class _NotWhole:
     """Offers __index__ but refuses it, as a NumPy array holding one float does."""
 
     def __index__(self) -> int:
         raise TypeError
+
+
+class _LyingInt(int):
+    """An int whose multiplication always gives 0."""
+
+    def __mul__(self, other: object) -> int:
+        return 0
+
+
+class _LyingFloat(float):
+    """A float whose multiplication always gives 0."""
+
+    def __mul__(self, other: object) -> float:
+        return 0.0
+
+
+class _LyingFraction(Fraction):
+    """A Fraction whose multiplication always gives 0."""
+
+    def __mul__(self, other: object) -> Fraction:  # type: ignore[override]
+        return Fraction(0)
+
+
+class _Scalar:
+    """A number of its own kind that multiplies and prints itself, as NumPy floats do."""
+
+    def __init__(self, value: float) -> None:
+        self.value = value
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return self.value.as_integer_ratio()
+
+    def __mul__(self, factor: int) -> "_Scalar":
+        return _Scalar(self.value * factor)
+
+    def __str__(self) -> str:
+        return str(self.value)
+
+
+class _Ratio:
+    """A number that can only say which fraction it is: it cannot multiply."""
+
+    def __init__(self, numerator: int, denominator: int) -> None:
+        self.ratio = (numerator, denominator)
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return self.ratio
+
+    def __str__(self) -> str:
+        return f"{self.ratio[0]}/{self.ratio[1]}"
+
+
+_LIES = pytest.mark.xfail(strict=True, raises=AssertionError)
+
+
+class TestTheAdviceWhenRefusing:
+    """The margin is a quarter of the common unit, so noise n needs a unit above 4 x n."""
+
+    @pytest.mark.parametrize(
+        ("noise", "shown", "unit"),
+        [
+            (Decimal("0.3"), "0.3", "1.2"),
+            (Fraction(3, 10), "3/10", "6/5"),
+            (1, "1", "4"),
+            (_Whole(1), "1", "4"),
+            (_Scalar(0.3), "0.3", "1.2"),
+            (_Ratio(3, 10), "3/10", "6/5"),
+            pytest.param(_LyingInt(1), "1", "4", marks=_LIES),
+            pytest.param(_LyingFloat(0.3), "0.3", "1.2", marks=_LIES),
+            pytest.param(_LyingFraction(3, 10), "3/10", "6/5", marks=_LIES),
+        ],
+    )
+    def test_the_refusal_names_the_common_unit_the_noise_needs(
+        self, noise: object, shown: str, unit: str
+    ) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=noise)  # type: ignore[arg-type]
+        assert str(error.value) == (
+            f"noise {shown} is not below the noise limit 1/4 of these waves, so the distance "
+            f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
+            "noisy readings"
+        )
 
 
 class TestOtherNumbers:
@@ -341,15 +418,6 @@ class TestRefusedMeasurements:
             "noise 1/4 is not below the noise limit 1/4 of these waves, so the distance "
             "cannot be guaranteed; use waves whose common unit is more than 1, or less noisy "
             "readings"
-        )
-
-    def test_the_suggested_unit_is_worked_out_exactly_when_the_noise_cannot_multiply(
-        self,
-    ) -> None:
-        with pytest.raises(NoGuaranteeError) as error:
-            Waves(3, 5, 7).locate((1, 2, 3), noise=_Whole(1))
-        assert str(error.value).endswith(
-            "use waves whose common unit is more than 4, or less noisy readings"
         )
 
     def test_the_ends_are_checked_before_the_noise(self) -> None:
