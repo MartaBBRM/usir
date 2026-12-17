@@ -3,7 +3,7 @@
 Turn several noisy wave readings into one distance, with an honest limit on the noise it
 can survive.
 
-> Early work in progress.
+> Status: alpha. The API may still change before 1.0.
 
 A wave measured by its phase shows only where in its cycle a distance ends, not how many
 whole cycles came before. With waves of 3, 5 and 7 metres, a wall 23.5 metres away ends
