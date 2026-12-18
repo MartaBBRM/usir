@@ -17,8 +17,9 @@ Notable changes to usir. The format follows
 - A number whose `as_integer_ratio()` does not give a fraction, such as one with a zero
   denominator, raises `InvalidMeasurementError` instead of an error from inside `Fraction`.
 - The advice on refusal for a noise near the largest float, or one of its own kind that
-  overflows when multiplied, names the exact common unit instead of "inf", without a
-  warning from NumPy.
+  overflows when multiplied, names the exact common unit instead of "inf".
+- Messages show at most 80 characters of a value, so a huge value from the caller cannot
+  make a huge message.
 - When phases disagree by more than the noise allows, the refusal says "phases", not
   "ends".
 - A subclass of float, Fraction or Decimal is read through its base type, as int
