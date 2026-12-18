@@ -13,6 +13,7 @@ from math import gcd, lcm
 from operator import index, mul
 from statistics import mean
 from typing import TYPE_CHECKING, Protocol, SupportsIndex, TypeGuard, TypeVar, runtime_checkable
+from warnings import catch_warnings
 
 from aset import Basis
 
@@ -169,14 +170,20 @@ def _times(number: _Exact, factor: int, exact: Fraction) -> str:
     0.6 times 4 reads 2.4 and Decimal 0.3 reads 1.2, as the person who wrote the value
     would expect. Standard numbers are already plain, so a subclass cannot change the
     advice, and Decimals multiply exactly, whatever the caller's decimal context. Other
-    numbers (NumPy floats) multiply themselves, and one that cannot is shown through its
-    *exact* fraction.
+    numbers (NumPy floats) multiply themselves. A number that cannot, or whose product
+    overflows to infinity, is shown through its *exact* fraction instead; the warning
+    NumPy gives about such an overflow is silenced, as nothing overflows in what is shown.
     """
     try:
-        with localcontext(_EXACT_DECIMALS):
-            return printable(mul(number, factor))
-    except TypeError:
+        with (
+            localcontext(_EXACT_DECIMALS),
+            catch_warnings(action="ignore", category=RuntimeWarning),
+        ):
+            product = mul(number, factor)
+        product.as_integer_ratio()  # infinity cannot say which fraction it is
+    except (TypeError, AttributeError, OverflowError):
         return printable(exact * factor)
+    return printable(product)
 
 
 def _wavelengths(lengths: Sequence[SupportsIndex]) -> tuple[int, ...]:

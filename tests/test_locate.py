@@ -185,6 +185,19 @@ class _Overflowing:
         return "60000.0"
 
 
+class _Opaque:
+    """A number of its own kind whose product cannot say which fraction it is."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (3, 10)
+
+    def __mul__(self, factor: int) -> object:
+        return object()
+
+    def __str__(self) -> str:
+        return "0.3"
+
+
 class _Broken:
     """A number whose as_integer_ratio() does not give a fraction."""
 
@@ -241,16 +254,16 @@ class TestTheAdviceWhenRefusing:
             "1.3333332, or less noisy readings"
         )
 
-    @pytest.mark.xfail(raises=(AssertionError, RuntimeWarning))
     @pytest.mark.parametrize(
         ("noise", "shown", "unit"),
         [
             (1.7e308, "1.7e+308", str(Fraction(1.7e308) * 4)),
             (_Overflowing(), "60000.0", "240000"),
+            (_Opaque(), "0.3", "6/5"),
         ],
-        ids=["float", "own-kind"],
+        ids=["float", "own-kind", "opaque-product"],
     )
-    def test_advice_too_large_for_the_kind_of_the_noise_is_shown_exactly(
+    def test_advice_the_kind_of_the_noise_cannot_show_is_given_exactly(
         self, noise: object, shown: str, unit: str
     ) -> None:
         with warnings.catch_warnings():
