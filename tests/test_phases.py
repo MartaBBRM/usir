@@ -115,6 +115,16 @@ class TestRefusedPhases:
             f"phase 1 is {phase}; it must be at least -180 and at most 360 degrees"
         )
 
+    @pytest.mark.xfail(raises=AssertionError)
+    def test_phases_that_disagree_more_than_the_noise_allows(self) -> None:
+        # The wall 23.5 m away, with the 5 m wave read at 0 degrees instead of 252.
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate_phases((300, 0, 128.6), noise=0.1)
+        assert str(error.value) == (
+            "the phases disagree by more than the stated noise 0.1 allows, so they are "
+            "noisier than stated and the distance cannot be guaranteed"
+        )
+
     def test_a_phase_that_is_not_a_finite_number(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate_phases((10, float("nan"), 20), noise=0)
