@@ -621,6 +621,28 @@ class TestNoiselessEnds:
             "tell apart distances from 0 up to, but not including, 105"
         )
 
+    @pytest.mark.xfail(raises=AssertionError)
+    @pytest.mark.parametrize(
+        ("distance", "shown"),
+        [
+            (Fraction(10**53 + 1, 10**50), f"1{'0' * 52}1/1{'0' * 50}"),
+            (
+                Fraction(10**100 + 1, 10**90),
+                f"1{'0' * 39}…{'0' * 19}1 (101 characters)/1{'0' * 39}…{'0' * 20} (91 characters)",
+            ),
+        ],
+        ids=["parts short", "parts long"],
+    )
+    def test_a_long_fraction_keeps_its_slash(self, distance: Fraction, shown: str) -> None:
+        # Shortened as one text, the slash fell in the cut middle, and the fraction read like
+        # a whole number.
+        with pytest.raises(OutOfReachError) as error:
+            Waves(3, 5, 7).ends(distance)
+        assert str(error.value) == (
+            f"distance {shown} is out of reach: these waves tell apart distances from 0 up "
+            "to, but not including, 105"
+        )
+
     def test_a_distance_at_the_reach_is_out_of_reach(self) -> None:
         with pytest.raises(OutOfReachError) as error:
             Waves(3, 5, 7).ends(105)
