@@ -19,7 +19,8 @@ Notable changes to usir. The format follows
 - The advice on refusal for a noise near the largest float, or one of its own kind that
   overflows when multiplied, names the exact common unit instead of "inf".
 - A value longer than 80 characters is shortened in messages to its beginning, its end
-  and its length, so a huge value from the caller cannot make a huge message.
+  and its length (a fraction numerator and denominator apart), so a huge value from the
+  caller cannot make a huge message.
 - When phases disagree by more than the noise allows, the refusal says "phases", not
   "ends".
 - A subclass of float, Fraction or Decimal is read through its base type, as int
