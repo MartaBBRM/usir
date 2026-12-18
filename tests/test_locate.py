@@ -610,6 +610,17 @@ class TestNoiselessEnds:
             "to, but not including, 105"
         )
 
+    @pytest.mark.xfail(raises=AssertionError)
+    def test_a_long_value_keeps_its_end_and_tells_its_length(self) -> None:
+        # Cut from the front, this fraction and 10**80 both read 1000...0: the /3 and the
+        # size of the number would be lost.
+        with pytest.raises(OutOfReachError) as error:
+            Waves(3, 5, 7).ends(Fraction(10**90 + 1, 3))
+        assert str(error.value) == (
+            f"distance 1{'0' * 39}…{'0' * 17}1/3 (93 characters) is out of reach: these waves "
+            "tell apart distances from 0 up to, but not including, 105"
+        )
+
     def test_a_distance_at_the_reach_is_out_of_reach(self) -> None:
         with pytest.raises(OutOfReachError) as error:
             Waves(3, 5, 7).ends(105)
