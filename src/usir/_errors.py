@@ -24,11 +24,16 @@ class NoGuaranteeError(UsirError, ValueError):
 
 
 _LONGEST_SHOWN = 80
-"""Characters of a value a message shows; values come from the caller and may be huge."""
+"""Characters of a value a message shows whole; values come from the caller, may be huge."""
+
+_SHOWN_FIRST = 40
+_SHOWN_LAST = 20
+"""A longer value shows its first and last characters and its length. The end keeps what
+tells values apart (a fraction's denominator), the length tells how big a number is."""
 
 
 def printable(value: object) -> str:
-    """Show *value* for a message, cut short if it is long.
+    """Show *value* for a message, shortened in the middle if it is long.
 
     Python refuses to print ints of thousands of digits, and those get a placeholder.
     """
@@ -37,5 +42,5 @@ def printable(value: object) -> str:
     except ValueError:
         return "<number too large to print>"
     if len(text) > _LONGEST_SHOWN:
-        return text[:_LONGEST_SHOWN] + "…"
+        return f"{text[:_SHOWN_FIRST]}…{text[-_SHOWN_LAST:]} ({len(text)} characters)"
     return text

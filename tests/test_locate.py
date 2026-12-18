@@ -280,7 +280,7 @@ class TestTheAdviceWhenRefusing:
             (
                 1.7e308,
                 "1.7e+308",
-                "67999999999999997553231831546399269733338429721630349801109247677415091671264226…",
+                "6799999999999999755323183154639926973333…93299179421358358528 (309 characters)",
             ),
             (_Overflowing(), "60000.0", "240000"),
             (_Opaque(), "0.3", "6/5"),
@@ -378,7 +378,8 @@ class TestOtherNumbers:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate((1, _Broken("9" * 1_000_000), 2), noise=0)
         assert str(error.value) == (
-            f"end 1 is broken; its as_integer_ratio() gave {'9' * 80}…, which is not a fraction"
+            f"end 1 is broken; its as_integer_ratio() gave {'9' * 40}…{'9' * 20} (1000000 "
+            "characters), which is not a fraction"
         )
 
 
@@ -597,10 +598,10 @@ class TestNoiselessEnds:
 
     @pytest.mark.parametrize(
         ("distance", "shown"),
-        [(10**79, "1" + "0" * 79), (10**80, "1" + "0" * 79 + "…")],
+        [(10**79, "1" + "0" * 79), (10**80, f"1{'0' * 39}…{'0' * 20} (81 characters)")],
         ids=["80 digits", "81 digits"],
     )
-    def test_a_value_of_more_than_80_characters_is_cut_short(
+    def test_a_value_of_more_than_80_characters_is_shortened(
         self, distance: int, shown: str
     ) -> None:
         with pytest.raises(OutOfReachError) as error:
@@ -610,7 +611,6 @@ class TestNoiselessEnds:
             "to, but not including, 105"
         )
 
-    @pytest.mark.xfail(raises=AssertionError)
     def test_a_long_value_keeps_its_end_and_tells_its_length(self) -> None:
         # Cut from the front, this fraction and 10**80 both read 1000...0: the /3 and the
         # size of the number would be lost.
