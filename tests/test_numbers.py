@@ -136,3 +136,24 @@ class TestProxiesAreReadThroughThemselves:
 
     def test_a_wavelength(self) -> None:
         assert Waves(_Proxy(3), _Proxy(5)).lengths == (3, 5)
+
+
+class _PretendInt:
+    """Not a number of any standard kind, but says it is an int and has an exact ratio."""
+
+    @property  # type: ignore[misc]
+    def __class__(self) -> type:
+        return int
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (3, 1)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError)
+def test_a_wavelength_that_only_says_it_is_an_int() -> None:
+    with pytest.raises(TypeError) as error:
+        Waves(_PretendInt(), 5)  # type: ignore[arg-type]
+    assert str(error.value) == (
+        "a wavelength must be an int, got _PretendInt; measure in a unit fine enough to "
+        "make it whole, such as millimetres"
+    )
