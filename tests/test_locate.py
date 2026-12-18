@@ -1,3 +1,4 @@
+import threading
 import warnings
 from decimal import Context, Decimal, Inexact, localcontext
 from fractions import Fraction
@@ -198,6 +199,25 @@ class _Opaque:
         return "0.3"
 
 
+class _Meeting:
+    """A number whose multiplication waits for another thread, to overlap two refusals."""
+
+    def __init__(self, entered: threading.Event, wait_for: threading.Event) -> None:
+        self.entered = entered
+        self.wait_for = wait_for
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (1, 1)
+
+    def __mul__(self, factor: int) -> _Infinity:
+        self.entered.set()
+        self.wait_for.wait(timeout=5)
+        return _Infinity()
+
+    def __str__(self) -> str:
+        return "1.0"
+
+
 class _Broken:
     """A number whose as_integer_ratio() does not give a fraction."""
 
@@ -275,6 +295,30 @@ class TestTheAdviceWhenRefusing:
             f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
             "noisy readings"
         )
+
+    @pytest.mark.xfail(raises=AssertionError)
+    def test_two_refusals_at_once_leave_the_warning_filters_as_they_were(self) -> None:
+        # The first multiplication starts, the second starts, the first ends, the second ends.
+        first_in, second_in, first_done = threading.Event(), threading.Event(), threading.Event()
+
+        def refuse(noise: _Meeting, done: threading.Event | None = None) -> None:
+            with pytest.raises(NoGuaranteeError):
+                Waves(3, 5, 7).locate((1, 2, 3), noise=noise)
+            if done is not None:
+                done.set()
+
+        with warnings.catch_warnings():
+            before = list(warnings.filters)
+            first = threading.Thread(
+                target=refuse, args=(_Meeting(first_in, second_in), first_done)
+            )
+            second = threading.Thread(target=refuse, args=(_Meeting(second_in, first_done),))
+            first.start()
+            first_in.wait(timeout=5)
+            second.start()
+            first.join(timeout=5)
+            second.join(timeout=5)
+            assert warnings.filters == before
 
 
 class TestOtherNumbers:
