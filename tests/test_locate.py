@@ -280,12 +280,7 @@ class TestTheAdviceWhenRefusing:
             (
                 1.7e308,
                 "1.7e+308",
-                (
-                    "679999999999999975532318315463992697333384297216303498011092476774150916712642"
-                    "263457320367150338831954289049871932755676679664422373428697073479848249894541"
-                    "185898546062641859742652162739831377214097471260114213090849195945545243314578"
-                    "052849415684493013246701999427502602049749661716871978493299179421358358528"
-                ),
+                "67999999999999997553231831546399269733338429721630349801109247677415091671264226…",
             ),
             (_Overflowing(), "60000.0", "240000"),
             (_Opaque(), "0.3", "6/5"),
@@ -379,7 +374,6 @@ class TestOtherNumbers:
             f"end 1 is broken; its as_integer_ratio() gave {shown}, which is not a fraction"
         )
 
-    @pytest.mark.xfail(raises=AssertionError)
     def test_a_long_ratio_is_cut_short_in_the_message(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate((1, _Broken("9" * 1_000_000), 2), noise=0)
@@ -600,6 +594,21 @@ class TestRefusedMeasurements:
 class TestNoiselessEnds:
     def test_a_distance_of_zero(self) -> None:
         assert Waves(3, 5, 7).ends(0) == (Fraction(0), Fraction(0), Fraction(0))
+
+    @pytest.mark.parametrize(
+        ("distance", "shown"),
+        [(10**79, "1" + "0" * 79), (10**80, "1" + "0" * 79 + "…")],
+        ids=["80 digits", "81 digits"],
+    )
+    def test_a_value_of_more_than_80_characters_is_cut_short(
+        self, distance: int, shown: str
+    ) -> None:
+        with pytest.raises(OutOfReachError) as error:
+            Waves(3, 5, 7).ends(distance)
+        assert str(error.value) == (
+            f"distance {shown} is out of reach: these waves tell apart distances from 0 up "
+            "to, but not including, 105"
+        )
 
     def test_a_distance_at_the_reach_is_out_of_reach(self) -> None:
         with pytest.raises(OutOfReachError) as error:

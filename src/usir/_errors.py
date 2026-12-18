@@ -23,9 +23,19 @@ class NoGuaranteeError(UsirError, ValueError):
     """Noise too large for the waves to promise the right distance."""
 
 
+_LONGEST_SHOWN = 80
+"""Characters of a value a message shows; values come from the caller and may be huge."""
+
+
 def printable(value: object) -> str:
-    """Show *value*, or a placeholder when Python refuses to print numbers that large."""
+    """Show *value* for a message, cut short if it is long.
+
+    Python refuses to print ints of thousands of digits, and those get a placeholder.
+    """
     try:
-        return str(value)
+        text = str(value)
     except ValueError:
         return "<number too large to print>"
+    if len(text) > _LONGEST_SHOWN:
+        return text[:_LONGEST_SHOWN] + "…"
+    return text
