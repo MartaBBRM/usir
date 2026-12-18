@@ -1,3 +1,4 @@
+import warnings
 from decimal import Context, Decimal, Inexact, localcontext
 from fractions import Fraction
 from math import gcd
@@ -160,6 +161,30 @@ class _Ratio:
         return f"{self.ratio[0]}/{self.ratio[1]}"
 
 
+class _Infinity:
+    """What a NumPy float gives when multiplying it overflows."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        raise OverflowError
+
+    def __str__(self) -> str:
+        return "inf"
+
+
+class _Overflowing:
+    """A number of its own kind that overflows when multiplied, warning as NumPy does."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (60000, 1)
+
+    def __mul__(self, factor: int) -> _Infinity:
+        warnings.warn("overflow encountered in scalar multiply", RuntimeWarning, stacklevel=2)
+        return _Infinity()
+
+    def __str__(self) -> str:
+        return "60000.0"
+
+
 class _Broken:
     """A number whose as_integer_ratio() does not give a fraction."""
 
@@ -214,6 +239,28 @@ class TestTheAdviceWhenRefusing:
             "noise 0.3333333 is not below the noise limit 1/4 of these waves, so the "
             "distance cannot be guaranteed; use waves whose common unit is more than "
             "1.3333332, or less noisy readings"
+        )
+
+    @pytest.mark.xfail(raises=(AssertionError, RuntimeWarning))
+    @pytest.mark.parametrize(
+        ("noise", "shown", "unit"),
+        [
+            (1.7e308, "1.7e+308", str(Fraction(1.7e308) * 4)),
+            (_Overflowing(), "60000.0", "240000"),
+        ],
+        ids=["float", "own-kind"],
+    )
+    def test_advice_too_large_for_the_kind_of_the_noise_is_shown_exactly(
+        self, noise: object, shown: str, unit: str
+    ) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with pytest.raises(NoGuaranteeError) as error:
+                Waves(3, 5, 7).locate((1, 2, 3), noise=noise)  # type: ignore[arg-type]
+        assert str(error.value) == (
+            f"noise {shown} is not below the noise limit 1/4 of these waves, so the distance "
+            f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
+            "noisy readings"
         )
 
 
