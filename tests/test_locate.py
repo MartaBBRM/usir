@@ -355,7 +355,13 @@ class TestOtherNumbers:
 
     @pytest.mark.parametrize(
         ("ratio", "shown"),
-        [((1, 0), "(1, 0)"), ((1.5, 2), "(1.5, 2)"), ((1, 2, 3), "(1, 2, 3)"), (None, "None")],
+        [
+            ((1, 0), "(1, 0)"),
+            ((1.5, 2), "(1.5, 2)"),
+            ((Fraction(1, 2), 1), "(Fraction(1, 2), 1)"),
+            ((1, 2, 3), "(1, 2, 3)"),
+            (None, "None"),
+        ],
     )
     def test_a_number_whose_ratio_is_not_a_fraction(self, ratio: object, shown: str) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
