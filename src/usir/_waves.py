@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from collections.abc import Set as AbstractSet
+from contextlib import suppress
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
@@ -11,7 +12,7 @@ from itertools import combinations
 from math import gcd, lcm
 from operator import index, mul
 from statistics import mean
-from typing import TYPE_CHECKING, Protocol, SupportsIndex, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, SupportsIndex, TypeGuard, TypeVar, runtime_checkable
 
 from aset import Basis
 
@@ -42,6 +43,8 @@ say exactly which fraction it is, such as a float, a Fraction, a Decimal or a Nu
 Each is taken at its exact value, so nothing is rounded on the way in: every finite float
 is a fraction whose denominator is a power of two."""
 
+_Kind = TypeVar("_Kind")
+
 _FEWEST_WAVES = 2
 """One wave cannot tell how many whole cycles it made, so it takes at least two."""
 
@@ -60,61 +63,96 @@ number while it is off by less than half a unit, and the two ends may err in opp
 directions, so each of them gets half of that half."""
 
 
-def _whole(value: object) -> int | None:
-    """Return a whole-number type (an int, a NumPy integer) as a plain int, else None.
+def _number(value: object) -> _Exact | None:
+    """Return *value* as a number Usir can read exactly, or None if it is not one.
 
-    Bools are not numbers here: True is neither a wavelength nor a distance.
+    Standard numbers are checked first: they are the usual case, and much quicker to
+    recognise than the protocols that other numbers are checked against.
+    Bools are not numbers here: True is neither a wavelength nor a distance, and anything
+    that says it is a bool, such as a proxy of one, is refused too.
     """
-    if isinstance(value, bool) or not isinstance(value, SupportsIndex):
+    if isinstance(value, bool):
         return None
-    if isinstance(value, int):
-        # int.__index__ unwraps subclasses without calling methods they may override.
+    standard = _standard(value)
+    if standard is not None:
+        return standard
+    return _other_number(value)
+
+
+def _standard(value: object) -> int | float | Fraction | Decimal | None:
+    """Return a standard number as a plain int, float, Fraction or Decimal, else None.
+
+    The real type decides, not __class__, which a subclass or a proxy can change. So a
+    subclass is read through its base type, never through methods it may override, and
+    cannot pass for another number; a proxy is not a standard number, whatever it says.
+    """
+    if _is(value, int):
         return int.__index__(value)
-    try:
-        return index(value)
-    except TypeError:
+    if _is(value, float):
+        return float.__float__(value)
+    if _is(value, Fraction):
+        return Fraction(*Fraction.as_integer_ratio(value))
+    if _is(value, Decimal):
+        # The constructor copies another Decimal's digits without calling its methods.
+        return Decimal(value)
+    return None
+
+
+def _is(value: object, kind: type[_Kind]) -> TypeGuard[_Kind]:
+    """Tell whether the real type of *value* is *kind* or a subclass of it."""
+    return issubclass(type(value), kind)
+
+
+def _other_number(value: object) -> _Exact | None:
+    """Return a number of another kind as Usir reads it, or None if it is not a number.
+
+    A whole number such as a NumPy integer comes back as an int; any other number that can
+    say exactly which fraction it is, such as a NumPy float, comes back as itself.
+    """
+    if isinstance(value, SupportsIndex):
         # Some objects offer __index__ only for some values, such as a NumPy array
         # holding one float: those are not whole numbers.
-        return None
+        with suppress(TypeError):
+            return index(value)
+    return value if isinstance(value, _Exact) else None
 
 
-def _exact(value: object, name: str) -> Fraction:
-    """Take a number at its exact value; refuse anything else."""
-    whole = _whole(value)
-    if whole is not None:
-        return Fraction(whole)
-    if isinstance(value, bool) or not isinstance(value, _Exact):
+def _read(value: object, name: str) -> _Exact:
+    """Return *value* as a number Usir can read exactly; refuse anything else."""
+    number = _number(value)
+    if number is None:
         msg = (
             f"{name} must be a number such as an int, float or Fraction, got {type(value).__name__}"
         )
         raise TypeError(msg)
+    return number
+
+
+def _fraction(number: _Exact, name: str) -> Fraction:
+    """Return *number* at its exact value; refuse one that is not finite."""
     try:
-        numerator, denominator = value.as_integer_ratio()
+        numerator, denominator = number.as_integer_ratio()
     except (ValueError, OverflowError):
-        msg = f"{name} is {printable(value)}; it must be a finite number"
+        msg = f"{name} is {printable(number)}; it must be a finite number"
         raise InvalidMeasurementError(msg) from None
     return Fraction(numerator, denominator)
 
 
-def _times(value: object, factor: int, exact: Fraction) -> str:
-    """Show *value* times *factor* in the value's own kind of number, for a message.
+def _exact(value: object, name: str) -> Fraction:
+    """Take a number at its exact value; refuse anything else."""
+    return _fraction(_read(value, name), name)
+
+
+def _times(number: _Exact, factor: int, exact: Fraction) -> str:
+    """Show *number* times *factor* in the number's own kind, for a message.
 
     0.6 times 4 reads 2.4 and Decimal 0.3 reads 1.2, as the person who wrote the value
-    would expect. Whole numbers and the standard number types multiply with the base
-    type's own method, so a subclass cannot change the advice; other numbers (NumPy
-    floats) multiply themselves, and one that cannot is shown through its *exact* fraction.
+    would expect. Standard numbers are already plain, so a subclass cannot change the
+    advice; other numbers (NumPy floats) multiply themselves, and one that cannot is shown
+    through its *exact* fraction.
     """
-    whole = _whole(value)
-    if whole is not None:
-        return printable(whole * factor)
-    if isinstance(value, float):
-        return printable(float.__mul__(value, factor))
-    if isinstance(value, Fraction):
-        return printable(Fraction.__mul__(value, factor))
-    if isinstance(value, Decimal):
-        return printable(Decimal.__mul__(value, factor))
     try:
-        return printable(mul(value, factor))
+        return printable(mul(number, factor))
     except TypeError:
         return printable(exact * factor)
 
@@ -123,8 +161,8 @@ def _wavelengths(lengths: Sequence[SupportsIndex]) -> tuple[int, ...]:
     """Check that every wavelength is a positive whole number; return them as plain ints."""
     plain = []
     for length in lengths:
-        whole = _whole(length)
-        if whole is None:
+        whole = _number(length)
+        if not isinstance(whole, int):
             msg = (
                 f"a wavelength must be an int, got {type(length).__name__}; "
                 "measure in a unit fine enough to make it whole, such as millimetres"
@@ -349,7 +387,8 @@ class Waves:
             23.47
         """
         readings = self._readings(ends)
-        error = _exact(noise, "noise")
+        stated = _read(noise, "noise")
+        error = _fraction(stated, "noise")
         if error < 0:
             msg = f"noise is {printable(noise)}; it cannot be negative"
             raise InvalidMeasurementError(msg)
@@ -358,7 +397,7 @@ class Waves:
                 f"noise {printable(noise)} is not below the noise limit "
                 f"{printable(self.noise_limit)} of these waves, so the distance cannot be "
                 "guaranteed; use waves whose common unit is more than "
-                f"{_times(noise, _SAFE_SHARE, error)}, or less noisy readings"
+                f"{_times(stated, _SAFE_SHARE, error)}, or less noisy readings"
             )
             raise NoGuaranteeError(msg)
         distances = self._distances(readings)
