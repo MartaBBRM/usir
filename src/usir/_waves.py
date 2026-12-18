@@ -134,13 +134,27 @@ def _read(value: object, name: str) -> _Exact:
 
 
 def _fraction(number: _Exact, name: str) -> Fraction:
-    """Return *number* at its exact value; refuse one that is not finite."""
+    """Return *number* at its exact value; refuse one that is not finite.
+
+    A number that says which fraction it is in a way that is not a fraction (a zero
+    denominator, a part that is not whole, or not two parts) is refused too, rather than
+    left to fail inside Fraction.
+    """
     try:
-        numerator, denominator = number.as_integer_ratio()
+        ratio = number.as_integer_ratio()
     except (ValueError, OverflowError):
         msg = f"{name} is {printable(number)}; it must be a finite number"
         raise InvalidMeasurementError(msg) from None
-    return Fraction(numerator, denominator)
+    try:
+        numerator, denominator = ratio
+        exact = Fraction(index(numerator), index(denominator))
+    except (TypeError, ValueError, ZeroDivisionError):
+        msg = (
+            f"{name} is {printable(number)}; its as_integer_ratio() gave {printable(ratio)}, "
+            "which is not a fraction"
+        )
+        raise InvalidMeasurementError(msg) from None
+    return exact
 
 
 def _exact(value: object, name: str) -> Fraction:

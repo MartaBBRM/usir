@@ -241,7 +241,6 @@ class TestOtherNumbers:
             Waves(3, 5, 7).locate((1, end, 2), noise=0)
         assert str(error.value) == f"end 1 is {end}; it must be a finite number"
 
-    @pytest.mark.xfail(raises=(ZeroDivisionError, TypeError, AssertionError))
     @pytest.mark.parametrize(
         ("ratio", "shown"),
         [((1, 0), "(1, 0)"), ((1.5, 2), "(1.5, 2)"), ((1, 2, 3), "(1, 2, 3)"), (None, "None")],
