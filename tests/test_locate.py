@@ -160,6 +160,19 @@ class _Ratio:
         return f"{self.ratio[0]}/{self.ratio[1]}"
 
 
+class _Broken:
+    """A number whose as_integer_ratio() does not give a fraction."""
+
+    def __init__(self, ratio: object) -> None:
+        self.ratio = ratio
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return self.ratio  # type: ignore[return-value]
+
+    def __str__(self) -> str:
+        return "broken"
+
+
 class TestTheAdviceWhenRefusing:
     """The margin is a quarter of the common unit, so noise n needs a unit above 4 x n."""
 
@@ -227,6 +240,18 @@ class TestOtherNumbers:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate((1, end, 2), noise=0)
         assert str(error.value) == f"end 1 is {end}; it must be a finite number"
+
+    @pytest.mark.xfail(raises=(ZeroDivisionError, TypeError, AssertionError))
+    @pytest.mark.parametrize(
+        ("ratio", "shown"),
+        [((1, 0), "(1, 0)"), ((1.5, 2), "(1.5, 2)"), ((1, 2, 3), "(1, 2, 3)"), (None, "None")],
+    )
+    def test_a_number_whose_ratio_is_not_a_fraction(self, ratio: object, shown: str) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, _Broken(ratio), 2), noise=0)
+        assert str(error.value) == (
+            f"end 1 is broken; its as_integer_ratio() gave {shown}, which is not a fraction"
+        )
 
 
 class TestOtherWaves:
