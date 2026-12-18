@@ -1,0 +1,155 @@
+"""How Usir reads a number: a subclass through its base type, a proxy through itself."""
+
+from decimal import Decimal
+from fractions import Fraction
+from operator import index, mul
+
+import pytest
+
+from usir import InvalidMeasurementError, NoGuaranteeError, Waves
+
+
+class _TenthFloat(float):
+    """A float that claims to be 1/10, whatever it holds."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (1, 10)
+
+
+class _TenthFraction(Fraction):
+    """A Fraction that claims to be 1/10, whatever it holds."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (1, 10)
+
+
+class _TenthDecimal(Decimal):
+    """A Decimal that claims to be 1/10, whatever it holds."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (1, 10)
+
+
+class _SevenFloat(float):
+    """A float that claims to be the whole number 7, whatever it holds."""
+
+    def __index__(self) -> int:
+        return 7
+
+
+class _DisguisedFloat(float):
+    """A float that hides its own class, and claims to be 1/10 or the whole number 7."""
+
+    @property  # type: ignore[misc]
+    def __class__(self) -> type:
+        return float
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return (1, 10)
+
+    def __index__(self) -> int:
+        return 7
+
+
+_LIARS = [_TenthFloat, _TenthFraction, _TenthDecimal, _SevenFloat, _DisguisedFloat]
+_WHOLE_LIARS = [_SevenFloat, _DisguisedFloat]
+
+
+class TestSubclassesAreReadThroughTheirBaseType:
+    @pytest.mark.xfail(strict=True, raises=AssertionError)
+    @pytest.mark.parametrize("liar", _LIARS)
+    def test_a_distance(self, liar: type[float | Fraction | Decimal]) -> None:
+        assert Waves(3, 5, 7).ends(liar("23.5")) == Waves(3, 5, 7).ends(Fraction(47, 2))
+
+    @pytest.mark.xfail(strict=True, raises=(NoGuaranteeError, InvalidMeasurementError))
+    @pytest.mark.parametrize("liar", _LIARS)
+    def test_an_end(self, liar: type[float | Fraction | Decimal]) -> None:
+        # The wall 23.5 m away ends at 2.5, 3.5 and 2.5.
+        assert Waves(3, 5, 7).locate((2.5, 3.5, liar("2.5")), noise=0) == Fraction(47, 2)
+
+    @pytest.mark.xfail(strict=True, raises=NoGuaranteeError)
+    @pytest.mark.parametrize("liar", _LIARS)
+    def test_the_noise(self, liar: type[float | Fraction | Decimal]) -> None:
+        # The same wall, with two ends read 0.2 m off in opposite directions.
+        ends = (Fraction("2.7"), Fraction("3.3"), Fraction("2.5"))
+        assert Waves(3, 5, 7).locate(ends, noise=liar("0.2")) == Fraction(47, 2)
+
+    @pytest.mark.xfail(strict=True, raises=pytest.fail.Exception)
+    @pytest.mark.parametrize("liar", _WHOLE_LIARS)
+    def test_a_wavelength(self, liar: type[float]) -> None:
+        with pytest.raises(TypeError) as error:
+            Waves(liar(3.0), 5)  # type: ignore[arg-type]
+        assert str(error.value) == (
+            f"a wavelength must be an int, got {liar.__name__}; measure in a unit fine "
+            "enough to make it whole, such as millimetres"
+        )
+
+
+class _Proxy:
+    """Stands in for a number, as wrapt and lazy-object-proxy do: it reports the class of
+    the number and passes everything on to it."""
+
+    def __init__(self, wrapped: float | Fraction | Decimal) -> None:
+        self.wrapped = wrapped
+
+    @property  # type: ignore[misc]
+    def __class__(self) -> type:
+        return type(self.wrapped)
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self.wrapped, name)
+
+    def __index__(self) -> int:
+        return index(self.wrapped)  # type: ignore[arg-type]
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        return self.wrapped.as_integer_ratio()
+
+    def __mul__(self, factor: int) -> object:
+        return mul(self.wrapped, factor)
+
+    def __str__(self) -> str:
+        return str(self.wrapped)
+
+
+_REFUSED = pytest.mark.xfail(strict=True, raises=TypeError)
+
+
+class TestProxiesAreReadThroughThemselves:
+    @pytest.mark.parametrize(
+        "distance", [23.5, Fraction(47, 2), Decimal("23.5"), pytest.param(23, marks=_REFUSED)]
+    )
+    def test_a_distance(self, distance: float | Fraction | Decimal) -> None:
+        assert Waves(3, 5, 7).ends(_Proxy(distance)) == Waves(3, 5, 7).ends(distance)
+
+    @pytest.mark.parametrize(
+        "end", [2.1, Fraction(21, 10), Decimal("2.1"), pytest.param(2, marks=_REFUSED)]
+    )
+    def test_an_end(self, end: float | Fraction | Decimal) -> None:
+        # A wall 23 m away ends at 2, 3 and 2; the last end may be read 0.1 m long.
+        def found(last: object) -> Fraction:
+            return Waves(3, 5, 7).locate((2, 3, last), noise=Fraction(1, 5))  # type: ignore[arg-type]
+
+        assert found(_Proxy(end)) == found(end)
+
+    @pytest.mark.parametrize(
+        ("noise", "unit"),
+        [
+            pytest.param(0.3, "1.2", marks=_REFUSED),
+            (Fraction(3, 10), "6/5"),
+            pytest.param(Decimal("0.3"), "1.2", marks=_REFUSED),
+            pytest.param(1, "4", marks=_REFUSED),
+        ],
+    )
+    def test_the_advice_for_the_noise(self, noise: float | Fraction | Decimal, unit: str) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=_Proxy(noise))
+        assert str(error.value) == (
+            f"noise {noise} is not below the noise limit 1/4 of these waves, so the distance "
+            f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
+            "noisy readings"
+        )
+
+    @pytest.mark.xfail(strict=True, raises=TypeError)
+    def test_a_wavelength(self) -> None:
+        assert Waves(_Proxy(3), _Proxy(5)).lengths == (3, 5)
