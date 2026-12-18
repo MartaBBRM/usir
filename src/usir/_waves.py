@@ -169,7 +169,7 @@ def _wavelengths(lengths: Sequence[SupportsIndex]) -> tuple[int, ...]:
     plain = []
     for length in lengths:
         whole = _number(length)
-        if not isinstance(whole, int):
+        if not _is(whole, int):
             msg = (
                 f"a wavelength must be an int, got {type(length).__name__}; "
                 "measure in a unit fine enough to make it whole, such as millimetres"

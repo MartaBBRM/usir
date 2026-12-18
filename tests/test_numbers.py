@@ -149,7 +149,6 @@ class _PretendInt:
         return (3, 1)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError)
 def test_a_wavelength_that_only_says_it_is_an_int() -> None:
     with pytest.raises(TypeError) as error:
         Waves(_PretendInt(), 5)  # type: ignore[arg-type]
