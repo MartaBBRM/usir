@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from contextlib import suppress
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import MAX_EMAX, MAX_PREC, MIN_EMIN, Context, Decimal, localcontext
 from fractions import Fraction
 from itertools import combinations
 from math import gcd, lcm
@@ -55,6 +55,9 @@ _LOWEST_PHASE = -180
 """Phases are taken from here up to a full turn, so both common ways of writing an angle
 work: 0 up to 360 degrees, and -180 up to 180 as atan2 gives it. -90 is the same direction
 as 270, not another value; anything outside both is refused as a likely mistake."""
+
+_EXACT_DECIMALS = Context(prec=MAX_PREC, Emax=MAX_EMAX, Emin=MIN_EMIN)
+"""Decimal arithmetic that never rounds, whatever decimal context the caller has set."""
 
 _SAFE_SHARE = 4
 """Noise is safe below a quarter of the common unit. Two ends are compared through their
@@ -148,11 +151,13 @@ def _times(number: _Exact, factor: int, exact: Fraction) -> str:
 
     0.6 times 4 reads 2.4 and Decimal 0.3 reads 1.2, as the person who wrote the value
     would expect. Standard numbers are already plain, so a subclass cannot change the
-    advice; other numbers (NumPy floats) multiply themselves, and one that cannot is shown
-    through its *exact* fraction.
+    advice, and Decimals multiply exactly, whatever the caller's decimal context. Other
+    numbers (NumPy floats) multiply themselves, and one that cannot is shown through its
+    *exact* fraction.
     """
     try:
-        return printable(mul(number, factor))
+        with localcontext(_EXACT_DECIMALS):
+            return printable(mul(number, factor))
     except TypeError:
         return printable(exact * factor)
 

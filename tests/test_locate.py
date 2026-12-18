@@ -190,15 +190,7 @@ class TestTheAdviceWhenRefusing:
 
     @pytest.mark.parametrize(
         "context",
-        [
-            pytest.param(
-                Context(prec=2), marks=pytest.mark.xfail(strict=True, raises=AssertionError)
-            ),
-            pytest.param(
-                Context(prec=2, traps=[Inexact]),
-                marks=pytest.mark.xfail(strict=True, raises=Inexact),
-            ),
-        ],
+        [Context(prec=2), Context(prec=2, traps=[Inexact])],
     )
     def test_the_advice_for_a_decimal_does_not_depend_on_the_decimal_context(
         self, context: Context
