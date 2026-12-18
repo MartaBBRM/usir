@@ -90,6 +90,8 @@ def _standard(value: object) -> int | float | Fraction | Decimal | None:
     cannot pass for another number; a proxy is not a standard number, whatever it says.
     """
     if _is(value, int):
+        # Only for speed: without this branch an int would still be read correctly, as
+        # operator.index returns a plain int and ignores the __index__ of an int subclass.
         return int.__index__(value)
     if _is(value, float):
         return float.__float__(value)
