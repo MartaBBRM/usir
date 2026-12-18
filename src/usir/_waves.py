@@ -13,7 +13,6 @@ from math import gcd, lcm
 from operator import index, mul
 from statistics import mean
 from typing import TYPE_CHECKING, Protocol, SupportsIndex, TypeGuard, TypeVar, runtime_checkable
-from warnings import catch_warnings
 
 from aset import Basis
 
@@ -174,17 +173,17 @@ def _times(number: _Exact, factor: int, exact: Fraction) -> str:
     would expect. Standard numbers are already plain, so a subclass cannot change the
     advice, and Decimals multiply exactly, whatever the caller's decimal context. Other
     numbers (NumPy floats) multiply themselves. A number that cannot, or whose product
-    overflows to infinity, is shown through its *exact* fraction instead; the warning
-    NumPy gives about such an overflow is silenced, as nothing overflows in what is shown.
+    overflows to infinity, is shown through its *exact* fraction instead.
+
+    NumPy warns about such an overflow, and the warning is left alone: silencing it would
+    change the warning filters of the whole process, which a library must not touch. Where
+    warnings are errors, it arrives here as an exception, and the exact fraction is shown.
     """
     try:
-        with (
-            localcontext(_EXACT_DECIMALS),
-            catch_warnings(action="ignore", category=RuntimeWarning),
-        ):
+        with localcontext(_EXACT_DECIMALS):
             product = mul(number, factor)
         product.as_integer_ratio()  # infinity cannot say which fraction it is
-    except (TypeError, AttributeError, OverflowError):
+    except (TypeError, AttributeError, OverflowError, RuntimeWarning):
         return printable(exact * factor)
     return printable(product)
 

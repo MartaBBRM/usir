@@ -296,7 +296,15 @@ class TestTheAdviceWhenRefusing:
             "noisy readings"
         )
 
-    @pytest.mark.xfail(raises=AssertionError)
+    def test_an_overflow_warning_of_the_noise_is_left_to_the_caller(self) -> None:
+        with pytest.warns(RuntimeWarning), pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=_Overflowing())
+        assert str(error.value) == (
+            "noise 60000.0 is not below the noise limit 1/4 of these waves, so the distance "
+            "cannot be guaranteed; use waves whose common unit is more than 240000, or less "
+            "noisy readings"
+        )
+
     def test_two_refusals_at_once_leave_the_warning_filters_as_they_were(self) -> None:
         # The first multiplication starts, the second starts, the first ends, the second ends.
         first_in, second_in, first_done = threading.Event(), threading.Event(), threading.Event()
