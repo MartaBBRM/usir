@@ -117,6 +117,14 @@ Then change the settings at the top and run it again: state less noise than the 
 really has, add a delay that every wave shares, or pick other wavelengths, and watch the
 promises above hold or break.
 
+## Background
+
+The method is the closed-form robust Chinese remainder theorem of Wenjie Wang and
+Xiang-Gen Xia, "A Closed-Form Robust Chinese Remainder Theorem and Its Performance
+Analysis", IEEE Transactions on Signal Processing 58(11), 5655–5666, 2010
+([PDF from the author](https://www.eecis.udel.edu/~xxia/WJWang_RCRT.pdf)), which also
+proves the quarter-unit noise limit.
+
 ## Why the name Usir?
 
 Usir is the Egyptian name of the god the Greeks called Osiris: written *Wsjr* in

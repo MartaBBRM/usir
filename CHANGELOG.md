@@ -6,6 +6,21 @@ Notable changes to usir. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Reading a number is quicker, most of all on Python 3.11.
+
+### Fixed
+
+- A subclass of float, Fraction or Decimal is read through its base type, as int
+  subclasses already were, so overriding `as_integer_ratio`, adding `__index__` or
+  changing `__class__` cannot make it pass for another number.
+- A proxy, such as one from wrapt or lazy-object-proxy, is read through its own methods. A
+  proxy of an int, and the advice on refusal for a proxy of a float, a Decimal or an int,
+  raised an internal TypeError.
+- The advice on refusal names the exact common unit for a Decimal noise, whatever decimal
+  context is in force; a context that trapped `Inexact` made it raise instead.
+
 ## [0.1.0] - 2026-12-17
 
 First public release.
