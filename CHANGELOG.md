@@ -6,11 +6,6 @@ Notable changes to usir. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- `Number`, the type of the numbers `Waves` takes, can be imported from `usir` to
-  annotate code that passes them on.
-
 ### Changed
 
 - Reading a number is quicker, most of all on Python 3.11.

@@ -14,7 +14,7 @@ from usir._errors import (
     OutOfReachError,
     UsirError,
 )
-from usir._waves import Number, Waves
+from usir._waves import Waves
 
 __version__ = "0.1.1.dev0"
 
@@ -22,7 +22,6 @@ __all__ = [
     "InvalidMeasurementError",
     "InvalidWavesError",
     "NoGuaranteeError",
-    "Number",
     "OutOfReachError",
     "UsirError",
     "Waves",

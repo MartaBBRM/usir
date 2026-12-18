@@ -1,5 +1,4 @@
 from importlib.metadata import version
-from typing import get_type_hints
 
 import pytest
 
@@ -28,9 +27,3 @@ def test_errors_can_be_caught_as_usir_errors_or_as_value_errors(error: type) -> 
 @pytest.mark.parametrize("error", [UsirError, *_ERRORS])
 def test_errors_are_reported_under_the_package_name(error: type) -> None:
     assert error.__module__ == "usir"
-
-
-def test_the_type_of_numbers_in_the_public_signatures_can_be_imported() -> None:
-    hints = get_type_hints(usir.Waves.locate)
-    assert "Number" in usir.__all__
-    assert usir.Number == hints["noise"]

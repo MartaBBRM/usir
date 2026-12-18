@@ -38,6 +38,9 @@ class _Exact(Protocol):
         ...
 
 
+# Not exported, on purpose: the public API stays small, and the alias would promise more
+# than it checks. isinstance(True, Number) is true, yet Usir refuses bools, and so are
+# NumPy arrays that Usir refuses; only Usir's own reading of a number decides.
 Number = SupportsIndex | _Exact
 """A length, an end or a noise level: an int (or a NumPy integer), or any number that can
 say exactly which fraction it is, such as a float, a Fraction, a Decimal or a NumPy float.
