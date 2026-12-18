@@ -6,12 +6,26 @@ Notable changes to usir. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Number`, the type of the numbers `Waves` takes, can be imported from `usir` to
+  annotate code that passes them on.
+
 ### Changed
 
 - Reading a number is quicker, most of all on Python 3.11.
+- `locate_phases` takes a phase of 360 degrees as a full turn, the same as 0, as a device
+  that rounds 359.97 degrees shows it.
 
 ### Fixed
 
+- A number whose `as_integer_ratio()` does not give a fraction, such as one with a zero
+  denominator, raises `InvalidMeasurementError` instead of an error from inside `Fraction`.
+- The advice on refusal for a noise near the largest float, or one of its own kind that
+  overflows when multiplied, names the exact common unit instead of "inf", without a
+  warning from NumPy.
+- When phases disagree by more than the noise allows, the refusal says "phases", not
+  "ends".
 - A subclass of float, Fraction or Decimal is read through its base type, as int
   subclasses already were, so overriding `as_integer_ratio`, adding `__index__` or
   changing `__class__` cannot make it pass for another number.
