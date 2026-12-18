@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Context, Decimal, Inexact, localcontext
 from fractions import Fraction
 from math import gcd
 
@@ -186,6 +186,29 @@ class TestTheAdviceWhenRefusing:
             f"noise {shown} is not below the noise limit 1/4 of these waves, so the distance "
             f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
             "noisy readings"
+        )
+
+    @pytest.mark.parametrize(
+        "context",
+        [
+            pytest.param(
+                Context(prec=2), marks=pytest.mark.xfail(strict=True, raises=AssertionError)
+            ),
+            pytest.param(
+                Context(prec=2, traps=[Inexact]),
+                marks=pytest.mark.xfail(strict=True, raises=Inexact),
+            ),
+        ],
+    )
+    def test_the_advice_for_a_decimal_does_not_depend_on_the_decimal_context(
+        self, context: Context
+    ) -> None:
+        with localcontext(context), pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=Decimal("0.3333333"))
+        assert str(error.value) == (
+            "noise 0.3333333 is not below the noise limit 1/4 of these waves, so the "
+            "distance cannot be guaranteed; use waves whose common unit is more than "
+            "1.3333332, or less noisy readings"
         )
 
 
