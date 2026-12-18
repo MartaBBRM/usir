@@ -28,19 +28,26 @@ _LONGEST_SHOWN = 80
 
 _SHOWN_FIRST = 40
 _SHOWN_LAST = 20
-"""A longer value shows its first and last characters and its length. The end keeps what
-tells values apart (a fraction's denominator), the length tells how big a number is."""
+"""A longer value shows its first and last characters and its length: the end tells values
+apart, the length how big a number is."""
 
 
 def printable(value: object) -> str:
     """Show *value* for a message, shortened in the middle if it is long.
 
-    Python refuses to print ints of thousands of digits, and those get a placeholder.
+    A fraction is shortened numerator and denominator apart, so its slash is never cut out
+    and it cannot read like a whole number. Python refuses to print ints of thousands of
+    digits, and those get a placeholder.
     """
     try:
         text = str(value)
     except ValueError:
         return "<number too large to print>"
+    return "/".join(_shortened(part) for part in text.split("/"))
+
+
+def _shortened(text: str) -> str:
+    """Shorten *text* in the middle if it is long, saying how long it was."""
     if len(text) > _LONGEST_SHOWN:
         return f"{text[:_SHOWN_FIRST]}…{text[-_SHOWN_LAST:]} ({len(text)} characters)"
     return text
