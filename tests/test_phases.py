@@ -115,7 +115,6 @@ class TestRefusedPhases:
             f"phase 1 is {phase}; it must be at least -180 and at most 360 degrees"
         )
 
-    @pytest.mark.xfail(raises=AssertionError)
     def test_phases_that_disagree_more_than_the_noise_allows(self) -> None:
         # The wall 23.5 m away, with the 5 m wave read at 0 degrees instead of 252.
         with pytest.raises(NoGuaranteeError) as error:

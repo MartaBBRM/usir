@@ -370,11 +370,11 @@ class Waves:
             23.5
         """
         given = self._one_per_wave(phases, "phases")
-        ends = [
-            _turn(position, given[position]) * length
+        readings = tuple(
+            (length, _turn(position, given[position]) * length)
             for position, length in enumerate(self.lengths)
-        ]
-        return self.locate(ends, noise=noise)
+        )
+        return self._locate(readings, noise, "phases")
 
     def _within_reach(self, distance: Number) -> Fraction:
         """Take *distance* exactly, refusing one the waves cannot tell apart."""
@@ -416,7 +416,15 @@ class Waves:
             >>> round(float(distance), 2)
             23.47
         """
-        readings = self._readings(ends)
+        return self._locate(self._readings(ends), noise, "ends")
+
+    def _locate(
+        self, readings: tuple[tuple[int, Fraction], ...], noise: Number, name: str
+    ) -> Fraction:
+        """Find the distance from checked *readings*, one per wave.
+
+        *name* says what the caller gave, "ends" or "phases", so that a refusal names it.
+        """
         stated = _read(noise, "noise")
         error = _fraction(stated, "noise")
         if error < 0:
@@ -433,7 +441,7 @@ class Waves:
         distances = self._distances(readings)
         if max(distances) - min(distances) > 2 * error:
             msg = (
-                f"the ends disagree by more than the stated noise {printable(noise)} allows, "
+                f"the {name} disagree by more than the stated noise {printable(noise)} allows, "
                 "so they are noisier than stated and the distance cannot be guaranteed"
             )
             raise NoGuaranteeError(msg)
