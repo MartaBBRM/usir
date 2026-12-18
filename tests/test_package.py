@@ -30,8 +30,7 @@ def test_errors_are_reported_under_the_package_name(error: type) -> None:
     assert error.__module__ == "usir"
 
 
-@pytest.mark.xfail(raises=AssertionError)
 def test_the_type_of_numbers_in_the_public_signatures_can_be_imported() -> None:
     hints = get_type_hints(usir.Waves.locate)
     assert "Number" in usir.__all__
-    assert vars(usir).get("Number") == hints["noise"]
+    assert usir.Number == hints["noise"]
