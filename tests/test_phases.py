@@ -101,14 +101,12 @@ def test_phases_written_from_minus_180_find_the_same_distance(
 class TestAFullTurn:
     """A device that rounds 359.97 degrees to a tenth shows 360: a full turn, the same as 0."""
 
-    @pytest.mark.xfail(raises=InvalidMeasurementError)
     def test_360_degrees_is_the_same_as_0(self) -> None:
         # 21 m ends at 0 on 3 m, 1 on 5 m (72 degrees) and 0 on 7 m.
         assert Waves(3, 5, 7).locate_phases((360, 72, 360), noise=0) == 21
 
 
 class TestRefusedPhases:
-    @pytest.mark.xfail(raises=AssertionError)
     @pytest.mark.parametrize("phase", [360.5, 400.5, -180.5, -400])
     def test_a_phase_outside_both_ways_of_writing_a_turn(self, phase: float) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
