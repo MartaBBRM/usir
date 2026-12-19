@@ -398,8 +398,8 @@ class TestOtherNumbers:
         "written",
         [
             "1E-4299",
-            pytest.param("1.000E-4299", marks=pytest.mark.xfail(raises=InvalidMeasurementError)),
-            pytest.param("1000E-4302", marks=pytest.mark.xfail(raises=InvalidMeasurementError)),
+            "1.000E-4299",
+            "1000E-4302",
         ],
     )
     def test_a_decimal_just_within_the_limit_is_taken_exactly(self, written: str) -> None:

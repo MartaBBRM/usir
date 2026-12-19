@@ -139,18 +139,25 @@ def _read(value: object, name: str) -> _Exact:
 
 
 def _refuse_too_long(number: Decimal, name: str) -> None:
-    """Refuse a Decimal whose exact value has more digits than Python allows long numbers.
+    """Refuse a Decimal too long to take exactly, past Python's limit on long numbers.
 
     A Decimal is short to write but may stand for a huge whole number, or a fraction with a
     huge denominator: 1e10000000 is ten million digits, and taking it exactly would take
     seconds and memory before anything could be checked. Python guards its long numbers the
     same way when it turns them into text, so Usir follows that limit
     (sys.set_int_max_str_digits); 0 means no limit.
+
+    The digits are counted from the value, however it is written (1E-4299 and 1.000E-4299
+    count the same), as an upper bound: a whole number counts its digits, and a fraction
+    its digits or those of the power of ten it is divided by, whichever is more, though it
+    may reduce to fewer (5E-4300 is 1/(2*10**4299)).
     """
-    _, digits, exponent = number.as_tuple()
-    if not isinstance(exponent, int) or number.is_zero():
+    if not number.is_finite() or number.is_zero():
         return  # NaN and infinity are refused as not finite; zero is short, whatever its exponent
-    needed = len(digits) + exponent if exponent >= 0 else max(len(digits), 1 - exponent)
+    plain = number.normalize(_EXACT_DECIMALS)  # no trailing zeros; MAX_PREC rounds nothing
+    digits = len(plain.as_tuple().digits)
+    exponent = plain.adjusted() - digits + 1  # the exponent of the last digit
+    needed = digits + exponent if exponent >= 0 else max(digits, 1 - exponent)
     limit = sys.get_int_max_str_digits()
     if limit and needed > limit:
         msg = (
