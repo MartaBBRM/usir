@@ -1,5 +1,6 @@
 import threading
 import warnings
+from collections.abc import Iterator
 from decimal import Context, Decimal, Inexact, localcontext
 from fractions import Fraction
 from math import gcd
@@ -666,6 +667,12 @@ class TestRefusedMeasurements:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5).locate((1, 2, 3), noise=0)
         assert str(error.value) == "expected 2 ends, one per wave, got 3"
+
+    @pytest.mark.xfail(raises=pytest.fail.Exception)
+    def test_endless_ends_are_refused_after_one_too_many(self, endless: Iterator[int]) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate(endless, noise=0)
+        assert str(error.value) == "expected 3 ends, one per wave, got more"
 
     def test_an_end_as_long_as_its_wavelength(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:

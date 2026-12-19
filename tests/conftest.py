@@ -1,6 +1,7 @@
 import signal
 import sys
 from collections.abc import Iterator
+from itertools import count
 
 import pytest
 
@@ -38,3 +39,20 @@ def deadline() -> Iterator[None]:
     yield
     signal.alarm(0)
     signal.signal(signal.SIGALRM, previous)
+
+
+_READ_AT_MOST = 100
+"""Far more values than any test has waves: reading past this means reading without end."""
+
+
+@pytest.fixture
+def endless() -> Iterator[int]:
+    """An input without end, which fails the test once far more values are read than needed."""
+
+    def values() -> Iterator[int]:
+        for read in count():
+            if read > _READ_AT_MOST:
+                pytest.fail(f"read more than {_READ_AT_MOST} values of an endless input")
+            yield 1
+
+    return values()

@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from fractions import Fraction
 from math import gcd
 
@@ -140,6 +141,12 @@ class TestRefusedPhases:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate_phases((10, 20), noise=0)
         assert str(error.value) == "expected 3 phases, one per wave, got 2"
+
+    @pytest.mark.xfail(raises=pytest.fail.Exception)
+    def test_endless_phases_are_refused_after_one_too_many(self, endless: Iterator[int]) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate_phases(endless, noise=0)
+        assert str(error.value) == "expected 3 phases, one per wave, got more"
 
     def test_phases_that_cannot_carry_one_phase_per_wave_in_order(self) -> None:
         with pytest.raises(TypeError) as error:
