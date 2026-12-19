@@ -116,7 +116,7 @@ class TestRefusedWaves:
             Waves(_LyingInt(0), 5)
         assert str(error.value) == "a wavelength must be positive, got 0"
 
-    @pytest.mark.usefixtures("default_int_print_limit")
+    @pytest.mark.usefixtures("int_print_limit")
     def test_a_huge_negative_wavelength_is_reported_without_printing_it(self) -> None:
         with pytest.raises(InvalidWavesError) as error:
             Waves(3, -(10**5000))
