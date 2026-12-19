@@ -369,6 +369,26 @@ class TestOtherNumbers:
             "which fraction it is"
         )
 
+    @pytest.mark.xfail(raises=(NoGuaranteeError, pytest.fail.Exception))
+    @pytest.mark.usefixtures("default_int_print_limit")
+    @pytest.mark.parametrize(
+        ("ends", "noise", "named"),
+        [
+            ((1, 2, 3), Decimal("1e4300"), "noise is 1E+4300"),
+            ((1, Decimal("1e-4300"), 2), 0, "end 1 is 1E-4300"),
+        ],
+        ids=["huge", "tiny"],
+    )
+    def test_a_decimal_too_long_to_take_exactly(
+        self, ends: tuple[int | Decimal, ...], noise: int | Decimal, named: str
+    ) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate(ends, noise=noise)
+        assert str(error.value) == (
+            f"{named}; taken exactly it would have more than 4300 digits, Python's limit on "
+            "long numbers"
+        )
+
     @pytest.mark.parametrize("end", [Decimal("NaN"), Decimal("sNaN"), Decimal("-Infinity")])
     def test_a_decimal_end_that_is_not_a_finite_number(self, end: Decimal) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
