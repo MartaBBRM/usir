@@ -394,8 +394,17 @@ class TestOtherNumbers:
             Waves(3, 5, 7).locate((1, 2, 3), noise=Decimal("1e100000000"))
 
     @pytest.mark.usefixtures("int_print_limit")
-    def test_a_decimal_just_within_the_limit_is_taken_exactly(self) -> None:
-        tiny = Decimal("1e-4299")  # a denominator of 4300 digits
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "1E-4299",
+            pytest.param("1.000E-4299", marks=pytest.mark.xfail(raises=InvalidMeasurementError)),
+            pytest.param("1000E-4302", marks=pytest.mark.xfail(raises=InvalidMeasurementError)),
+        ],
+    )
+    def test_a_decimal_just_within_the_limit_is_taken_exactly(self, written: str) -> None:
+        # The same value, a denominator of 4300 digits, however it is written.
+        tiny = Decimal(written)
         assert Waves(3, 5, 7).locate((tiny, 0, 0), noise=Fraction(1, 10)) == Fraction(
             1, 3 * 10**4299
         )
