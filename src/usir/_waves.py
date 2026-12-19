@@ -509,11 +509,14 @@ class Waves:
         # huge input is never read whole.
         expected = len(self.lengths)
         given = tuple(islice(values, expected + 1))
-        if len(given) != expected:
-            got = "more" if len(given) > expected else str(len(given))
-            msg = f"expected {expected} {name}, one per wave, got {got}"
-            raise InvalidMeasurementError(msg)
-        return given
+        if len(given) > expected:
+            got = "more"
+        elif len(given) < expected:
+            got = str(len(given))
+        else:
+            return given
+        msg = f"expected {expected} {name}, one per wave, got {got}"
+        raise InvalidMeasurementError(msg)
 
     def _readings(self, ends: Iterable[Number]) -> tuple[tuple[int, Fraction], ...]:
         """Check that there is one end per wave; pair each end with its wavelength."""
