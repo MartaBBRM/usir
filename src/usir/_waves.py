@@ -162,7 +162,9 @@ def _refuse_too_long(number: Decimal, name: str) -> None:
     plain = number.normalize(_EXACT_DECIMALS)  # no trailing zeros; MAX_PREC rounds nothing
     digits = len(plain.as_tuple().digits)
     exponent = plain.adjusted() - digits + 1  # the exponent of the last digit
-    needed = digits + exponent if exponent >= 0 else max(digits, 1 - exponent)
+    # A whole number has digits + exponent digits; a fraction its own digits, or the 1 -
+    # exponent digits of the power of ten it is divided by. The larger one is the bound.
+    needed = max(digits, digits + exponent, 1 - exponent)
     limit = sys.get_int_max_str_digits()
     if limit and needed > limit:
         msg = (
