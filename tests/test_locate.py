@@ -1,3 +1,4 @@
+import sys
 import threading
 import warnings
 from decimal import Context, Decimal, Inexact, localcontext
@@ -369,7 +370,6 @@ class TestOtherNumbers:
             "which fraction it is"
         )
 
-    @pytest.mark.xfail(raises=(NoGuaranteeError, pytest.fail.Exception))
     @pytest.mark.usefixtures("default_int_print_limit")
     @pytest.mark.parametrize(
         ("ends", "noise", "named"),
@@ -388,6 +388,42 @@ class TestOtherNumbers:
             f"{named}; taken exactly it would have more than 4300 digits, Python's limit on "
             "long numbers"
         )
+
+    def test_a_huge_exponent_is_refused_at_once(self) -> None:
+        # Taken exactly, this would be a number of a hundred million digits.
+        with pytest.raises(InvalidMeasurementError):
+            Waves(3, 5, 7).locate((1, 2, 3), noise=Decimal("1e100000000"))
+
+    @pytest.mark.usefixtures("default_int_print_limit")
+    def test_a_decimal_just_within_the_limit_is_taken_exactly(self) -> None:
+        tiny = Decimal("1e-4299")  # a denominator of 4300 digits
+        assert Waves(3, 5, 7).locate((tiny, 0, 0), noise=Fraction(1, 10)) == Fraction(
+            1, 3 * 10**4299
+        )
+
+    @pytest.mark.usefixtures("default_int_print_limit")
+    def test_a_huge_decimal_just_within_the_limit_is_read(self) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=Decimal("1e4299"))  # 4300 digits
+        assert str(error.value) == (
+            "noise 1E+4299 is not below the noise limit 1/4 of these waves, so the distance "
+            "cannot be guaranteed; use waves whose common unit is more than 4E+4299, or less "
+            "noisy readings"
+        )
+
+    @pytest.mark.usefixtures("default_int_print_limit")
+    def test_zero_is_short_whatever_its_exponent(self) -> None:
+        assert Waves(3, 5, 7).locate((Decimal("0e5000"), 0, 0), noise=0) == 0
+
+    @pytest.mark.parametrize("limit", [5000, 0])
+    def test_the_limit_is_the_one_python_has_now(self, limit: int) -> None:
+        previous = sys.get_int_max_str_digits()
+        sys.set_int_max_str_digits(limit)
+        try:
+            ends = (Decimal("1e-4500"), 0, 0)
+            assert Waves(3, 5, 7).locate(ends, noise=Fraction(1, 10)) == Fraction(1, 3 * 10**4500)
+        finally:
+            sys.set_int_max_str_digits(previous)
 
     @pytest.mark.parametrize("end", [Decimal("NaN"), Decimal("sNaN"), Decimal("-Infinity")])
     def test_a_decimal_end_that_is_not_a_finite_number(self, end: Decimal) -> None:

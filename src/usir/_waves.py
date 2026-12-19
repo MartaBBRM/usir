@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from contextlib import suppress
@@ -137,6 +138,28 @@ def _read(value: object, name: str) -> _Exact:
     return number
 
 
+def _refuse_too_long(number: Decimal, name: str) -> None:
+    """Refuse a Decimal whose exact value has more digits than Python allows long numbers.
+
+    A Decimal is short to write but may stand for a huge whole number, or a fraction with a
+    huge denominator: 1e10000000 is ten million digits, and taking it exactly would take
+    seconds and memory before anything could be checked. Python guards its long numbers the
+    same way when it turns them into text, so Usir follows that limit
+    (sys.set_int_max_str_digits); 0 means no limit.
+    """
+    _, digits, exponent = number.as_tuple()
+    if not isinstance(exponent, int) or number.is_zero():
+        return  # NaN and infinity are refused as not finite; zero is short, whatever its exponent
+    needed = len(digits) + exponent if exponent >= 0 else max(len(digits), 1 - exponent)
+    limit = sys.get_int_max_str_digits()
+    if limit and needed > limit:
+        msg = (
+            f"{name} is {printable(number)}; taken exactly it would have more than {limit} "
+            "digits, Python's limit on long numbers"
+        )
+        raise InvalidMeasurementError(msg)
+
+
 def _fraction(number: _Exact, name: str) -> Fraction:
     """Return *number* at its exact value; refuse one that is not finite.
 
@@ -144,6 +167,8 @@ def _fraction(number: _Exact, name: str) -> Fraction:
     fraction (a zero denominator, a part that is not whole, or not two parts), is refused
     too, rather than left to fail with an error that does not name it.
     """
+    if _is(number, Decimal):
+        _refuse_too_long(number, name)
     try:
         ratio = number.as_integer_ratio()
     except (ValueError, OverflowError):
