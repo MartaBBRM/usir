@@ -14,11 +14,12 @@ Notable changes to usir. The format follows
 
 ### Fixed
 
-- A number whose `as_integer_ratio()` does not give a fraction, such as one with a zero
-  denominator, or raises `TypeError`, raises `InvalidMeasurementError` naming the value.
-- A Decimal whose exact value would have more digits than Python's limit on long numbers,
-  such as `Decimal("1e10000000")`, is refused at once instead of taking seconds and memory
-  to read.
+- A number whose `as_integer_ratio()` raises `TypeError` or does not give a fraction,
+  such as one with a zero denominator, is refused with `InvalidMeasurementError` naming
+  the value.
+- A Decimal too long to take exactly, such as `Decimal("1e10000000")`, is refused at once
+  instead of taking seconds and memory to read: one whose digits, counted from its value
+  as an upper bound, are more than Python's limit on long numbers.
 - The advice on refusal for a noise near the largest float, or one of its own kind that
   overflows when multiplied, names the exact common unit instead of "inf".
 - A value longer than 80 characters is shortened in messages to its beginning, its end
