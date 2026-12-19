@@ -433,10 +433,15 @@ class TestOtherNumbers:
             "noisy readings"
         )
 
+    @pytest.mark.usefixtures("int_print_limit", "deadline")
     def test_a_huge_exponent_is_refused_at_once(self) -> None:
-        # Taken exactly, this would be a number of a hundred million digits.
-        with pytest.raises(InvalidMeasurementError):
+        # Taken exactly, this would be a number of a hundred million digits: minutes of work.
+        with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate((1, 2, 3), noise=Decimal("1e100000000"))
+        assert str(error.value) == (
+            "noise is 1E+100000000; taken exactly it would have more than 4300 digits, "
+            "Python's limit on long numbers"
+        )
 
     @pytest.mark.usefixtures("int_print_limit")
     @pytest.mark.parametrize(
