@@ -382,7 +382,6 @@ class TestOtherNumbers:
             "characters), which is not a fraction"
         )
 
-    @pytest.mark.xfail(raises=AssertionError)
     def test_a_long_value_full_of_slashes_is_cut_short(self) -> None:
         # Only the first slash splits a value, so a fraction keeps its slash and the rest of
         # a long value is shortened as one part.

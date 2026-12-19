@@ -36,14 +36,15 @@ def printable(value: object) -> str:
     """Show *value* for a message, shortened in the middle if it is long.
 
     A fraction is shortened numerator and denominator apart, so its slash is never cut out
-    and it cannot read like a whole number. Python refuses to print ints of thousands of
-    digits, and those get a placeholder.
+    and it cannot read like a whole number. Only the first slash splits: a value has at
+    most two parts, each shortened, so no value can make a long message. Python refuses to
+    print ints of thousands of digits, and those get a placeholder.
     """
     try:
         text = str(value)
     except ValueError:
         return "<number too large to print>"
-    return "/".join(_shortened(part) for part in text.split("/"))
+    return "/".join(_shortened(part) for part in text.split("/", 1))
 
 
 def _shortened(text: str) -> str:
