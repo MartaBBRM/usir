@@ -388,6 +388,51 @@ class TestOtherNumbers:
             "long numbers"
         )
 
+    @pytest.mark.usefixtures("int_print_limit")
+    @pytest.mark.parametrize(
+        ("noise", "shown"),
+        [
+            (Decimal("1" * 4301), f"{'1' * 40}…{'1' * 20} (4301 characters)"),
+            (Decimal("1" * 4301 + "E-1"), f"{'1' * 40}…{'1' * 18}.1 (4302 characters)"),
+        ],
+        ids=["whole", "fraction"],
+    )
+    def test_every_digit_of_a_long_decimal_counts(self, noise: Decimal, shown: str) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=noise)
+        assert str(error.value) == (
+            f"noise is {shown}; taken exactly it would have more than 4300 digits, Python's "
+            "limit on long numbers"
+        )
+
+    @pytest.mark.usefixtures("int_print_limit")
+    @pytest.mark.parametrize(
+        ("noise", "shown", "unit"),
+        [
+            (
+                Decimal("1" * 4300),
+                f"{'1' * 40}…{'1' * 20} (4300 characters)",
+                f"{'4' * 40}…{'4' * 20} (4300 characters)",
+            ),
+            (
+                Decimal("1" * 4300 + "E-1"),
+                f"{'1' * 40}…{'1' * 18}.1 (4301 characters)",
+                f"{'4' * 40}…{'4' * 18}.4 (4301 characters)",
+            ),
+        ],
+        ids=["whole", "fraction"],
+    )
+    def test_a_long_decimal_of_4300_digits_is_read(
+        self, noise: Decimal, shown: str, unit: str
+    ) -> None:
+        with pytest.raises(NoGuaranteeError) as error:
+            Waves(3, 5, 7).locate((1, 2, 3), noise=noise)
+        assert str(error.value) == (
+            f"noise {shown} is not below the noise limit 1/4 of these waves, so the distance "
+            f"cannot be guaranteed; use waves whose common unit is more than {unit}, or less "
+            "noisy readings"
+        )
+
     def test_a_huge_exponent_is_refused_at_once(self) -> None:
         # Taken exactly, this would be a number of a hundred million digits.
         with pytest.raises(InvalidMeasurementError):
