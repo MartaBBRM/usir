@@ -218,6 +218,16 @@ class _Meeting:
         return "1.0"
 
 
+class _Refusing:
+    """A number whose as_integer_ratio() raises TypeError instead of giving a ratio."""
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        raise TypeError
+
+    def __str__(self) -> str:
+        return "refusing"
+
+
 class _Broken:
     """A number whose as_integer_ratio() does not give a fraction."""
 
@@ -350,6 +360,15 @@ class TestOtherNumbers:
         assert waves.lengths == (3, 5, 7)
         assert waves.locate((_Whole(2), _Whole(3), _Whole(2)), noise=0) == 23
         assert waves.ends(_Whole(23)) == (Fraction(2), Fraction(3), Fraction(2))
+
+    @pytest.mark.xfail(raises=TypeError)
+    def test_a_number_whose_ratio_raises_a_type_error(self) -> None:
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, _Refusing(), 2), noise=0)
+        assert str(error.value) == (
+            "end 1 is refusing; its as_integer_ratio() raised TypeError, so it does not say "
+            "which fraction it is"
+        )
 
     @pytest.mark.parametrize("end", [Decimal("NaN"), Decimal("sNaN"), Decimal("-Infinity")])
     def test_a_decimal_end_that_is_not_a_finite_number(self, end: Decimal) -> None:
