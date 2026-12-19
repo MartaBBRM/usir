@@ -1,5 +1,7 @@
 # Usir
 
+[![DOI](https://zenodo.org/badge/github/1491777727.svg)](https://doi.org/10.5281/zenodo.25402018)
+
 Turn several noisy wave readings into one distance, with an honest limit on the noise it
 can survive.
 
