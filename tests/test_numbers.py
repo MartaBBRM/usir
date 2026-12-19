@@ -184,8 +184,12 @@ def test_the_decimal_context_python_starts_with_does_not_reach_usir() -> None:
         text=True,
         check=False,
     )
-    assert result.stdout == (
-        "noise 1E+5 is not below the noise limit 1/4 of these waves, so the distance cannot "
-        "be guaranteed; use waves whose common unit is more than 4E+5, or less noisy "
-        "readings\n"
+    # Both streams, so that an error inside Usir shows its traceback when the test fails.
+    assert (result.stdout, result.stderr) == (
+        (
+            "noise 1E+5 is not below the noise limit 1/4 of these waves, so the distance "
+            "cannot be guaranteed; use waves whose common unit is more than 4E+5, or less "
+            "noisy readings\n"
+        ),
+        "",
     )
