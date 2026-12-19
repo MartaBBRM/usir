@@ -382,6 +382,17 @@ class TestOtherNumbers:
             "characters), which is not a fraction"
         )
 
+    @pytest.mark.xfail(raises=AssertionError)
+    def test_a_long_value_full_of_slashes_is_cut_short(self) -> None:
+        # Only the first slash splits a value, so a fraction keeps its slash and the rest of
+        # a long value is shortened as one part.
+        with pytest.raises(InvalidMeasurementError) as error:
+            Waves(3, 5, 7).locate((1, _Broken("/" * 1_000_000), 2), noise=0)
+        assert str(error.value) == (
+            f"end 1 is broken; its as_integer_ratio() gave /{'/' * 40}…{'/' * 20} (999999 "
+            "characters), which is not a fraction"
+        )
+
 
 class TestOtherWaves:
     def test_the_order_of_the_waves_does_not_matter(self) -> None:
