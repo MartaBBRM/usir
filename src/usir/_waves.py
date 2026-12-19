@@ -140,14 +140,20 @@ def _read(value: object, name: str) -> _Exact:
 def _fraction(number: _Exact, name: str) -> Fraction:
     """Return *number* at its exact value; refuse one that is not finite.
 
-    A number that says which fraction it is in a way that is not a fraction (a zero
-    denominator, a part that is not whole, or not two parts) is refused too, rather than
-    left to fail inside Fraction.
+    A number that cannot say which fraction it is, or says it in a way that is not a
+    fraction (a zero denominator, a part that is not whole, or not two parts), is refused
+    too, rather than left to fail with an error that does not name it.
     """
     try:
         ratio = number.as_integer_ratio()
     except (ValueError, OverflowError):
         msg = f"{name} is {printable(number)}; it must be a finite number"
+        raise InvalidMeasurementError(msg) from None
+    except TypeError:
+        msg = (
+            f"{name} is {printable(number)}; its as_integer_ratio() raised TypeError, so it "
+            "does not say which fraction it is"
+        )
         raise InvalidMeasurementError(msg) from None
     try:
         numerator, denominator = ratio

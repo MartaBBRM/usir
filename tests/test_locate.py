@@ -361,7 +361,6 @@ class TestOtherNumbers:
         assert waves.locate((_Whole(2), _Whole(3), _Whole(2)), noise=0) == 23
         assert waves.ends(_Whole(23)) == (Fraction(2), Fraction(3), Fraction(2))
 
-    @pytest.mark.xfail(raises=TypeError)
     def test_a_number_whose_ratio_raises_a_type_error(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate((1, _Refusing(), 2), noise=0)
