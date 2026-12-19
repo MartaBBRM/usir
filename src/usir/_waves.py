@@ -61,8 +61,13 @@ work: 0 up to 360 degrees, and -180 up to 180 as atan2 gives it. -90 is the same
 as 270, not another value. A full turn itself is taken as 0, since a device that rounds
 359.97 degrees shows 360; anything outside both ways is refused as a likely mistake."""
 
-_EXACT_DECIMALS = Context(prec=MAX_PREC, Emax=MAX_EMAX, Emin=MIN_EMIN)
-"""Decimal arithmetic that never rounds, whatever decimal context the caller has set."""
+_EXACT_DECIMALS = Context(prec=MAX_PREC, Emax=MAX_EMAX, Emin=MIN_EMIN, clamp=0, traps=[])
+"""Decimal arithmetic that never rounds, whatever decimal context the caller has set.
+
+Fields left out are copied from DefaultContext as it is when Usir is imported, which the
+caller may have changed: clamp=1 there gave other digits or, trapped, an error. traps=[] is
+only a safeguard: at this precision and these exponents nothing here rounds, overflows or
+is clamped, so no signal is raised and a test cannot tell it is there."""
 
 _SAFE_SHARE = 4
 """Noise is safe below a quarter of the common unit. Two ends are compared through their

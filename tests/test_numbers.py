@@ -175,7 +175,6 @@ except NoGuaranteeError as error:
 """
 
 
-@pytest.mark.xfail(raises=AssertionError)
 def test_the_decimal_context_python_starts_with_does_not_reach_usir() -> None:
     # Usir's exact context is made when it is imported, from whatever DefaultContext is then,
     # so the test sets DefaultContext before importing Usir, in a fresh interpreter.
