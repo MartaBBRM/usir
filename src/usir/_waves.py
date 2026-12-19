@@ -152,8 +152,8 @@ def _refuse_too_long(number: Decimal, name: str) -> None:
     its digits or those of the power of ten it is divided by, whichever is more, though it
     may reduce to fewer (5E-4300 is 1/(2*10**4299)).
     """
-    if not number.is_finite() or number.is_zero():
-        return  # NaN and infinity are refused as not finite; zero is short, whatever its exponent
+    if not number.is_finite():
+        return  # NaN and infinity are refused as not finite
     plain = number.normalize(_EXACT_DECIMALS)  # no trailing zeros; MAX_PREC rounds nothing
     digits = len(plain.as_tuple().digits)
     exponent = plain.adjusted() - digits + 1  # the exponent of the last digit
