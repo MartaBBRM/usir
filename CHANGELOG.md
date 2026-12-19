@@ -6,6 +6,8 @@ Notable changes to usir. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Changed
 
 - Reading a number is quicker, most of all on Python 3.11.
@@ -71,5 +73,6 @@ First public release.
 - `examples/simulated_rangefinder.py`: a pretend device for trying usir without any
   hardware.
 
-[Unreleased]: https://github.com/MartaBBRM/usir/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/MartaBBRM/usir/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/MartaBBRM/usir/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MartaBBRM/usir/releases/tag/v0.1.0

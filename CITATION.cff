@@ -6,8 +6,8 @@ authors:
   - family-names: "Błahuta"
     given-names: "Marta"
 license: MIT
-version: "0.1.0"
-date-released: "2026-12-17"
+version: "0.1.1"
+date-released: "2026-12-19"
 repository-code: "https://github.com/MartaBBRM/usir"
 keywords:
   - chinese remainder theorem
