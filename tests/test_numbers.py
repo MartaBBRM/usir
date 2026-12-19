@@ -1,5 +1,7 @@
 """How Usir reads a number: a subclass through its base type, a proxy through itself."""
 
+import subprocess
+import sys
 from decimal import Decimal
 from fractions import Fraction
 from operator import index, mul
@@ -155,4 +157,36 @@ def test_a_wavelength_that_only_says_it_is_an_int() -> None:
     assert str(error.value) == (
         "a wavelength must be an int, got _PretendInt; measure in a unit fine enough to "
         "make it whole, such as millimetres"
+    )
+
+
+_STRICT_DEFAULT_CONTEXT = """
+import decimal
+
+decimal.DefaultContext.clamp = 1
+decimal.DefaultContext.traps[decimal.Clamped] = True
+
+from usir import NoGuaranteeError, Waves
+
+try:
+    Waves(3, 5, 7).locate((1, 2, 3), noise=decimal.Decimal("1E+5"))
+except NoGuaranteeError as error:
+    print(error)
+"""
+
+
+@pytest.mark.xfail(raises=AssertionError)
+def test_the_decimal_context_python_starts_with_does_not_reach_usir() -> None:
+    # Usir's exact context is made when it is imported, from whatever DefaultContext is then,
+    # so the test sets DefaultContext before importing Usir, in a fresh interpreter.
+    result = subprocess.run(  # noqa: S603  # runs this same Python, with code from this test
+        [sys.executable, "-c", _STRICT_DEFAULT_CONTEXT],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.stdout == (
+        "noise 1E+5 is not below the noise limit 1/4 of these waves, so the distance cannot "
+        "be guaranteed; use waves whose common unit is more than 4E+5, or less noisy "
+        "readings\n"
     )
