@@ -27,6 +27,11 @@ Notable changes to usir. The format follows
   caller cannot make a huge message.
 - When phases disagree by more than the noise allows, the refusal says "phases", not
   "ends".
+- Ends or phases are read only one value past the number of waves, so an endless iterator
+  is refused at once instead of being read until memory runs out; the message then says
+  "got more".
+- A program that sets `decimal.DefaultContext` before importing Usir, for example to clamp
+  exponents, no longer changes Usir's exact decimal arithmetic.
 - A subclass of float, Fraction or Decimal is read through its base type, as int
   subclasses already were, so overriding `as_integer_ratio`, adding `__index__` or
   changing `__class__` cannot make it pass for another number.
