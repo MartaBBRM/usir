@@ -666,13 +666,18 @@ class TestRefusedMeasurements:
     def test_too_many_ends(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5).locate((1, 2, 3), noise=0)
-        assert str(error.value) == "expected 2 ends, one per wave, got 3"
+        assert str(error.value) == "expected 2 ends, one per wave, got more"
 
-    @pytest.mark.xfail(raises=pytest.fail.Exception)
     def test_endless_ends_are_refused_after_one_too_many(self, endless: Iterator[int]) -> None:
         with pytest.raises(InvalidMeasurementError) as error:
             Waves(3, 5, 7).locate(endless, noise=0)
         assert str(error.value) == "expected 3 ends, one per wave, got more"
+
+    def test_only_one_value_past_the_waves_is_read(self) -> None:
+        values = iter(range(10))
+        with pytest.raises(InvalidMeasurementError):
+            Waves(3, 5, 7).locate(values, noise=0)
+        assert list(values) == [4, 5, 6, 7, 8, 9]
 
     def test_an_end_as_long_as_its_wavelength(self) -> None:
         with pytest.raises(InvalidMeasurementError) as error:

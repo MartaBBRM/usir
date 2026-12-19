@@ -9,7 +9,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from decimal import MAX_EMAX, MAX_PREC, MIN_EMIN, Context, Decimal, localcontext
 from fractions import Fraction
-from itertools import combinations
+from itertools import combinations, islice
 from math import gcd, lcm
 from operator import index, mul
 from statistics import mean
@@ -498,9 +498,13 @@ class Waves:
                 f"got {type(values).__name__}"
             )
             raise TypeError(msg)
-        given = tuple(values)
-        if len(given) != len(self.lengths):
-            msg = f"expected {len(self.lengths)} {name}, one per wave, got {len(given)}"
+        # One value past the waves is enough to tell there are too many, so an endless or a
+        # huge input is never read whole.
+        expected = len(self.lengths)
+        given = tuple(islice(values, expected + 1))
+        if len(given) != expected:
+            got = "more" if len(given) > expected else str(len(given))
+            msg = f"expected {expected} {name}, one per wave, got {got}"
             raise InvalidMeasurementError(msg)
         return given
 
