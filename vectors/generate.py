@@ -189,9 +189,9 @@ CHOSEN = [
     ),
     chosen(
         "two waves",
-        "Two waves are enough: 34.5 m on 5 and 7 m, each end 0.1 m long.",
+        "Two waves are enough: 34.5 m on 5 and 7 m, each end 0.1 m off, in opposite directions.",
         [5, 7],
-        ends=["9/2", "13/2"],
+        ends=["23/5", "32/5"],
         noise="1/5",
         answer="69/2",
     ),
