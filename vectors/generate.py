@@ -332,6 +332,15 @@ CHOSEN = [
         answer="no_guarantee",
     ),
     chosen(
+        "ends refused before the noise",
+        "Two faults at once: too few ends, and noise far above the limit. The ends are "
+        "checked first, so the ends are what is refused.",
+        [3, 5, 7],
+        ends=["1", "2"],
+        noise="1",
+        answer="invalid_measurement",
+    ),
+    chosen(
         "no waves",
         "It takes at least two waves to measure.",
         [],

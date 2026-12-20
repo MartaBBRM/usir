@@ -35,6 +35,7 @@
     {"name": "phase above a full turn", "why": "Phases above 360 degrees are refused as a likely mistake.", "waves": [3, 5, 7], "phases": ["10", "721/2", "20"], "noise": "0", "result": {"refused": "invalid_measurement"}},
     {"name": "phase below -180", "why": "Phases below -180 degrees are refused as a likely mistake.", "waves": [3, 5, 7], "phases": ["10", "-361/2", "20"], "noise": "0", "result": {"refused": "invalid_measurement"}},
     {"name": "phases that disagree", "why": "The 5 m wave read at 0 degrees instead of 252: noisier than stated.", "waves": [3, 5, 7], "phases": ["300", "0", "643/5"], "noise": "1/10", "result": {"refused": "no_guarantee"}},
+    {"name": "ends refused before the noise", "why": "Two faults at once: too few ends, and noise far above the limit. The ends are checked first, so the ends are what is refused.", "waves": [3, 5, 7], "ends": ["1", "2"], "noise": "1", "result": {"refused": "invalid_measurement"}},
     {"name": "no waves", "why": "It takes at least two waves to measure.", "waves": [], "ends": [], "noise": "0", "result": {"refused": "invalid_waves"}},
     {"name": "one wave", "why": "One wave cannot tell how many whole cycles it made.", "waves": [3], "ends": ["1"], "noise": "0", "result": {"refused": "invalid_waves"}},
     {"name": "wave of zero", "why": "A wavelength is positive.", "waves": [0, 5], "ends": ["0", "1"], "noise": "0", "result": {"refused": "invalid_waves"}},
