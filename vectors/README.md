@@ -29,10 +29,34 @@ Every number other than a wavelength is an exact rational in a string, an intege
 `"23"` or a fraction in lowest terms such as `"47/2"`, so nothing is rounded on the way
 in. A distance matches only if it is exactly the same rational.
 
-The first 36 cases are chosen by hand: the wall from the README, the edges of the noise
-limit, wrapping at the reach, phases written both ways, and every kind of refusal. The 300
-after them are random, from a fixed seed, with every end off by at most the noise and the
-noise below the limit; two thirds of the errors sit at the edges of the noise.
+The cases chosen by hand come first: the wall from the README, the edges of the noise
+limit, waves that fall on both sides of the reach, phases written both ways, every kind of
+refusal, and one case with two faults. The 300 after them are random, from a fixed seed,
+with every end off by at most the noise and the noise below the limit; two thirds of the
+errors sit at the edges of the noise, and a tenth of the true distances lie within the
+noise of 0.
+
+## How usir answers
+
+To agree with usir exactly, a port has to answer the same way:
+
+- **The answer is a mean.** Each wave gives a distance: its end plus the whole cycles
+  before it, found with the closed-form robust Chinese remainder theorem of Wang and Xia
+  ([PDF from the author](https://www.eecis.udel.edu/~xxia/WJWang_RCRT.pdf)). The answer
+  is the mean of those distances, taken **before** wrapping, and then wrapped into 0 up
+  to the reach (the product of the wavelengths' counts of their common unit, times the
+  unit). Waves that fall on both sides of the reach, such as 104.97 and 105.07 m on
+  waves of 3, 5 and 7 m, give an answer just above 0, not one in between.
+- **What is in range.** An end is at least 0 and less than its wavelength. A phase is at
+  least -180 and at most 360 degrees; it stands for that part of a full turn of its
+  wavelength, so -60 is the same as 300 and 360 the same as 0. The noise is at least 0
+  and must be below the noise limit, a quarter of the common unit; the waves may then
+  disagree by at most twice the noise.
+- **Which fault is refused first**, when a case has several: the waves (at least two,
+  positive, none repeated, counts of the common unit that share no factor), then the
+  number of ends or phases, then each end or phase in wave order, then the noise itself
+  (at least 0), then a noise not below the limit, and last waves that disagree by more
+  than twice the noise. Every case has one fault, except the one chosen to show this order.
 
 ## Writing it again
 
