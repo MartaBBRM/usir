@@ -56,7 +56,9 @@ To agree with usir exactly, a port has to answer the same way:
   positive, none repeated, counts of the common unit that share no factor), then the
   number of ends or phases, then each end or phase in wave order, then the noise itself
   (at least 0), then a noise not below the limit, and last waves that disagree by more
-  than twice the noise. Every case has one fault, except the one chosen to show this order.
+  than twice the noise. A few cases have more than one fault and depend on this order:
+  the one chosen to show it, and those with a wavelength of zero or below, which no end
+  can fit.
 
 ## Writing it again
 
