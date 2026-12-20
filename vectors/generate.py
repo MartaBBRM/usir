@@ -154,6 +154,24 @@ CHOSEN = [
         answer="10497/100",
     ),
     chosen(
+        "waves split across the reach above zero",
+        "0.02 m read 0.05 m short, 0.05 m long and right: the waves give 104.97, 105.07 "
+        "and 105.02 m, which are averaged before wrapping, so the answer is 0.02 m.",
+        [3, 5, 7],
+        ends=["297/100", "7/100", "1/50"],
+        noise="1/20",
+        answer="1/50",
+    ),
+    chosen(
+        "waves split across the reach below it",
+        "104.98 m read 0.05 m short, 0.05 m long and right: the waves give 104.93, 105.03 "
+        "and 104.98 m, which are averaged before wrapping, so the answer is 104.98 m.",
+        [3, 5, 7],
+        ends=["293/100", "3/100", "349/50"],
+        noise="1/20",
+        answer="5249/50",
+    ),
+    chosen(
         "waves in any order",
         "The order of the waves does not change the distance; ends follow their waves.",
         [7, 3, 5],
@@ -426,8 +444,12 @@ def random_case(rng: random.Random, number: int) -> Case:
     """Make a random case whose ends are each off by at most its noise, below the limit."""
     unit = 1 + below(rng, 60)
     waves = Waves(*(unit * count for count in random_counts(rng)))
-    truth = Fraction(below(rng, waves.reach * 100), 100)
     noise = waves.noise_limit * Fraction(below(rng, 1000), 1000)
+    if rng.random() < 1 / 10:
+        # Within the noise of 0, so that the waves may fall on both sides of the reach.
+        truth = noise * Fraction(below(rng, 201) - 100, 100) % waves.reach
+    else:
+        truth = Fraction(below(rng, waves.reach * 100), 100)
     # Two thirds of the errors sit at the edges of the noise, the worst a reading can be.
     errors = [noise * Fraction(edge_or_any(rng), 100) for _ in waves.lengths]
     ends = [(truth + error) % length for error, length in zip(errors, waves.lengths, strict=True)]
