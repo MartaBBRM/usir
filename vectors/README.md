@@ -29,6 +29,12 @@ Every number other than a wavelength is an exact rational in a string, an intege
 `"23"` or a fraction in lowest terms such as `"47/2"`, so nothing is rounded on the way
 in. A distance matches only if it is exactly the same rational.
 
+Most cases need only small integers, but the ones named "needs more than 64 bits" have a
+reach and a distance wider than 64 bits. Exact rational arithmetic can also need wider
+integers in its own steps than in the values it gives, since numerators and denominators
+are multiplied on the way. A port needs big integers, or must refuse waves past its
+range; a port on 64-bit integers that does neither can overflow silently.
+
 The cases chosen by hand come first: the wall from the README, the edges of the noise
 limit, waves that fall on both sides of the reach, phases written both ways, every kind of
 refusal, and one case with two faults. The 300 after them are random, from a fixed seed,
