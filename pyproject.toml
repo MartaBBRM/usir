@@ -85,6 +85,9 @@ ignore = [
     "INP001", # examples are scripts, run on their own, not a package
     "T201",   # printing is how an example shows its result
 ]
+"vectors/**" = [
+    "INP001", # the generator is a script, run on its own, not a package
+]
 "tests/**" = [
     "D",       # tests document themselves through their names
     "INP001",  # tests are collected with --import-mode=importlib
@@ -102,7 +105,7 @@ convention = "pep257"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests", "examples"]
+files = ["src", "tests", "examples", "vectors"]
 mypy_path = "src"
 explicit_package_bases = true
 
@@ -129,5 +132,5 @@ skip_covered = true
 
 [tool.mutmut]
 source_paths = ["src/usir/"]
-# The examples run from the tests, so mutation runs need a copy of them too.
-also_copy = ["examples/"]
+# The examples and the vectors run from the tests, so mutation runs need a copy of them too.
+also_copy = ["examples/", "vectors/"]

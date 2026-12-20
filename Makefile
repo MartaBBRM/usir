@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := gate
 PYTHONS := 3.11 3.12 3.13 3.14 3.15
 
-.PHONY: gate lint typecheck test format gate-matrix mutate install-hooks
+.PHONY: gate lint typecheck test format gate-matrix mutate vectors install-hooks
 
 ## The single quality gate: identical everywhere it runs (pre-push hook, release).
 gate: lint typecheck test
@@ -31,6 +31,10 @@ gate-matrix:
 mutate:
 	uv run mutmut run
 	uv run mutmut results
+
+## Write vectors/usir.json again, after a change to the cases or to what usir answers.
+vectors:
+	uv run python vectors/generate.py
 
 install-hooks:
 	uv run pre-commit install
