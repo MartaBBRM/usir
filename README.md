@@ -119,6 +119,14 @@ Then change the settings at the top and run it again: state less noise than the 
 really has, add a delay that every wave shares, or pick other wavelengths, and watch the
 promises above hold or break.
 
+## Writing Usir again
+
+To write Usir in another language, or for a device, check your version against
+[`vectors/usir.json`](https://github.com/MartaBBRM/usir/blob/main/vectors/usir.json):
+waves, ends or phases and noise, with exact numbers and Usir's answer to each, a
+distance or the kind of refusal. [`vectors/README.md`](https://github.com/MartaBBRM/usir/blob/main/vectors/README.md)
+describes the format.
+
 ## Background
 
 The method is the closed-form robust Chinese remainder theorem of Wenjie Wang and

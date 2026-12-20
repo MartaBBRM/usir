@@ -6,6 +6,11 @@ Notable changes to usir. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `vectors/usir.json`: test vectors for anyone who writes usir again, in another
+  language or for a device: cases with exact numbers and usir's answer to each.
+
 ## [0.1.1] - 2026-12-19
 
 ### Changed
