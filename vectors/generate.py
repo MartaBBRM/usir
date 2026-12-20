@@ -228,6 +228,24 @@ CHOSEN = [
         answer="no_guarantee",
     ),
     chosen(
+        "needs more than 64 bits: a far distance",
+        "Waves near 2**31 reach past 2**92: the distance 2**70 + 1/2 and the reach do not "
+        "fit in 64-bit integers, so a port needs big integers or must refuse such waves.",
+        [2147483647, 2147483629, 2147483587],
+        ends=["513/2", "184833/2", "1905153/2"],
+        noise="0",
+        answer="2361183241434822606849/2",
+    ),
+    chosen(
+        "needs more than 64 bits: noise on a far distance",
+        "The same waves at 2**80 + 1/3, two ends 1/7 off in opposite directions: the mean "
+        "is the true distance again, and wider than 64 bits.",
+        [2147483647, 2147483629, 2147483587],
+        ends=["5505034/21", "1987313668/21", "2926313473/3"],
+        noise="1/7",
+        answer="3626777458843887524118529/3",
+    ),
+    chosen(
         "too few ends",
         "One end per wave: two ends for three waves are refused.",
         [3, 5, 7],
